@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Completing sign in{% endblock %}
+
+{% block content %}
+  <section class="report-card auth-card" aria-labelledby="callback-title">
+    <div class="eyebrow">Internal workspace</div>
+    <h1 id="callback-title">Completing sign in</h1>
+    <p class="lead" id="callback-message" role="status">Please wait while we securely confirm your sign-in link.</p>
+    <noscript>
+      <div class="error-summary" role="alert">
+        <h2>JavaScript is required for this sign-in link</h2>
+        <p>Please enable JavaScript and open the link again, or ask the team for support.</p>
+      </div>
+    </noscript>
+  </section>
+
+  <script nonce="{{ request.state.csp_nonce }}">
+    (() => {
+      const message = document.getElementById('callback-message');
+      const parameters = new URLSearchParams(window.location.hash.slice(1));
+      const accessToken = parameters.get('access_token');
+      const errorDescription = parameters.get('error_description');
+      if (!accessToken) {
+        message.setAttribute('role', 'alert');
+        message.textContent = errorDescription || 'This sign-in link is invalid or has expired. Request a new link.';
+        return;
+      }
+      fetch('{{ url_for('establish_session_from_fragment') }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ access_token: accessToken })
+      })
+        .then(async (response) => {
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'We could not complete your sign-in.');
+          window.location.replace(result.redirect_to);
+        })
+        .catch((error) => {
+          message.setAttribute('role', 'alert');
+          message.textContent = error.message;
+        });
+    })();
+  </script>
+{% endblock %}

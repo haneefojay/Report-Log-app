@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Report not found{% endblock %}
+{% block content %}<section class="report-card auth-card"><div class="eyebrow">Internal workspace</div><h1>Report not found</h1><p class="lead">{{ reference }} does not exist or is no longer available.</p><a class="secondary-link" href="{{ url_for('manage_reports') }}">Back to report queue</a></section>{% endblock %}

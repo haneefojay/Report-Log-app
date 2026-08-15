@@ -1,0 +1,212 @@
+from __future__ import annotations
+
+from typing import Any, Protocol
+from uuid import UUID
+
+from app.domain.management import (
+    InternalUser,
+    ReportActionCommand,
+    ReportDetail,
+    ReportSummary,
+)
+from app.domain.reports import InternalRole, ReportStatus, ReportType, StoredReport
+from supabase import Client
+
+
+class ManagementRepository(Protocol):
+    def get_internal_user(self, user_id: UUID) -> InternalUser | None: ...
+
+    def sync_internal_user(
+        self, *, user_id: UUID, email: str, display_name: str, role: InternalRole
+    ) -> InternalUser: ...
+
+    def list_reports(
+        self,
+        *,
+        search: str | None,
+        status: ReportStatus | None,
+        report_type: ReportType | None,
+    ) -> list[ReportSummary]: ...
+
+    def count_reports(self) -> dict[ReportStatus, int]: ...
+
+    def get_report_detail(self, reference: str) -> ReportDetail | None: ...
+
+    def apply_action(
+        self,
+        *,
+        reference: str,
+        actor_user_id: UUID,
+        action: ReportActionCommand,
+    ) -> StoredReport: ...
+
+
+class ManagementService:
+    def __init__(self, repository: ManagementRepository) -> None:
+        self._repository = repository
+
+    def get_internal_user(self, user_id: UUID) -> InternalUser | None:
+        return self._repository.get_internal_user(user_id)
+
+    def sync_internal_user(
+        self, *, user_id: UUID, email: str, display_name: str, role: InternalRole
+    ) -> InternalUser:
+        return self._repository.sync_internal_user(
+            user_id=user_id, email=email, display_name=display_name, role=role
+        )
+
+    def list_reports(
+        self,
+        *,
+        search: str | None = None,
+        status: ReportStatus | None = None,
+        report_type: ReportType | None = None,
+    ) -> list[ReportSummary]:
+        return self._repository.list_reports(
+            search=search, status=status, report_type=report_type
+        )
+
+    def count_reports(self) -> dict[ReportStatus, int]:
+        counts = {report_status: 0 for report_status in ReportStatus}
+        counts.update(self._repository.count_reports())
+        return counts
+
+    def get_report_detail(self, reference: str) -> ReportDetail | None:
+        return self._repository.get_report_detail(reference)
+
+    def apply_action(
+        self,
+        *,
+        reference: str,
+        actor: InternalUser,
+        action: ReportActionCommand,
+    ) -> StoredReport:
+        if actor.role is not InternalRole.MANAGER:
+            raise PermissionError("Only managers can update reports.")
+        return self._repository.apply_action(
+            reference=reference, actor_user_id=actor.id, action=action
+        )
+
+
+class SupabaseManagementRepository:
+    """Server-only management adapter. All table access stays inside secure RPCs."""
+
+    def __init__(self, client: Client) -> None:
+        self._client = client
+
+    def get_internal_user(self, user_id: UUID) -> InternalUser | None:
+        data = (
+            self._client.rpc(
+                "manage_current_internal_user", {"p_user_id": str(user_id)}
+            )
+            .execute()
+            .data
+        )
+        row = _optional_single_result(data)
+        return InternalUser.model_validate(row) if row else None
+
+    def sync_internal_user(
+        self, *, user_id: UUID, email: str, display_name: str, role: InternalRole
+    ) -> InternalUser:
+        data = (
+            self._client.rpc(
+                "manage_sync_internal_user",
+                {
+                    "p_user_id": str(user_id),
+                    "p_email": email,
+                    "p_display_name": display_name,
+                    "p_initial_role": role.value,
+                },
+            )
+            .execute()
+            .data
+        )
+        return InternalUser.model_validate(_single_result(data))
+
+    def list_reports(
+        self,
+        *,
+        search: str | None,
+        status: ReportStatus | None,
+        report_type: ReportType | None,
+    ) -> list[ReportSummary]:
+        data = (
+            self._client.rpc(
+                "manage_list_reports",
+                {
+                    "p_search": search or None,
+                    "p_status": status.value if status else None,
+                    "p_report_type": report_type.value if report_type else None,
+                },
+            )
+            .execute()
+            .data
+        )
+        return [ReportSummary.model_validate(item) for item in data or []]
+
+    def count_reports(self) -> dict[ReportStatus, int]:
+        data = self._client.rpc("manage_report_counts").execute().data
+        return {
+            ReportStatus(item["status"]): int(item["report_count"])
+            for item in data or []
+        }
+
+    def get_report_detail(self, reference: str) -> ReportDetail | None:
+        data = (
+            self._client.rpc("manage_report_detail", {"p_reference": reference})
+            .execute()
+            .data
+        )
+        if data is None:
+            return None
+        return ReportDetail.model_validate(data)
+
+    def apply_action(
+        self,
+        *,
+        reference: str,
+        actor_user_id: UUID,
+        action: ReportActionCommand,
+    ) -> StoredReport:
+        data = (
+            self._client.rpc(
+                "manage_apply_report_action",
+                {
+                    "p_reference": reference,
+                    "p_actor_user_id": str(actor_user_id),
+                    "p_new_status": action.new_status.value
+                    if action.new_status
+                    else None,
+                    "p_internal_note": action.internal_note or None,
+                    "p_resolution_note": action.resolution_note or None,
+                    "p_duplicate_reference": action.duplicate_reference or None,
+                },
+            )
+            .execute()
+            .data
+        )
+        return StoredReport.model_validate(_single_result(data))
+
+
+def _single_result(data: Any) -> dict[str, Any]:
+    if isinstance(data, list):
+        if len(data) != 1:
+            raise RuntimeError("Management request did not return exactly one record.")
+        return data[0]
+    if isinstance(data, dict):
+        return data
+    raise RuntimeError("Management request returned an unexpected response.")
+
+
+def _optional_single_result(data: Any) -> dict[str, Any] | None:
+    if data is None:
+        return None
+    if isinstance(data, list):
+        if not data:
+            return None
+        if len(data) != 1:
+            raise RuntimeError("Management identity lookup returned multiple records.")
+        return data[0]
+    if isinstance(data, dict):
+        return data or None
+    raise RuntimeError("Management identity lookup returned an unexpected response.")

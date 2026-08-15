@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Tell us what you found{% endblock %}
+
+{% block content %}
+  <section class="report-card" aria-labelledby="report-title">
+    <div class="eyebrow">Closed testing feedback</div>
+    <h1 id="report-title">Tell us what you found.</h1>
+    <p class="lead">Something did not work as expected? Have an idea or a concern? Send it here and the team will review it.</p>
+    <p class="time-note">This takes about a minute. Only your description is required.</p>
+
+    {% if errors %}
+      <div class="error-summary" role="alert" tabindex="-1" aria-labelledby="error-summary-title">
+        <h2 id="error-summary-title">There is a problem with your report</h2>
+        <ul>
+          {% for field, message in errors.items() %}
+            <li>
+              {% if field in ['description', 'report_type', 'attachments'] %}
+                <a href="#{{ field }}">{{ message }}</a>
+              {% else %}
+                {{ message }}
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <form id="report-form" method="post" action="{{ url_for('submit_report') }}" enctype="multipart/form-data" novalidate>
+      <div class="field-group">
+        <label for="description">What happened? <span aria-hidden="true">*</span><span class="sr-only">Required</span></label>
+        <p id="description-help" class="helper">Tell us what you experienced, what you expected, and where it happened.</p>
+        <textarea id="description" name="description" rows="6" required aria-describedby="description-help{% if errors.description %} description-error{% endif %}" aria-invalid="{{ 'true' if errors.description else 'false' }}" placeholder="For example: I tapped Save on the profile screen, but nothing happened.">{{ form_values.description }}</textarea>
+        {% if errors.description %}<p class="field-error" id="description-error">{{ errors.description }}</p>{% endif %}
+      </div>
+
+      <div class="field-group">
+        <label for="report_type">What kind of feedback is this?</label>
+        <p id="report_type-help" class="helper">Choose a type if you are sure. It is fine to leave it as “Not sure”.</p>
+        <select id="report_type" name="report_type" aria-describedby="report_type-help{% if errors.report_type %} report_type-error{% endif %}" aria-invalid="{{ 'true' if errors.report_type else 'false' }}">
+          <option value="not_sure" {% if form_values.report_type == 'not_sure' %}selected{% endif %}>Not sure</option>
+          <option value="bug" {% if form_values.report_type == 'bug' %}selected{% endif %}>Bug</option>
+          <option value="suggestion" {% if form_values.report_type == 'suggestion' %}selected{% endif %}>Suggestion</option>
+          <option value="improvement" {% if form_values.report_type == 'improvement' %}selected{% endif %}>Improvement</option>
+          <option value="usability_feedback" {% if form_values.report_type == 'usability_feedback' %}selected{% endif %}>Usability feedback</option>
+          <option value="general_feedback" {% if form_values.report_type == 'general_feedback' %}selected{% endif %}>General feedback</option>
+          <option value="other" {% if form_values.report_type == 'other' %}selected{% endif %}>Other</option>
+        </select>
+        {% if errors.report_type %}<p class="field-error" id="report_type-error">{{ errors.report_type }}</p>{% endif %}
+      </div>
+
+      <div class="field-group">
+        <label for="attachments">Add a screenshot or video <span class="optional">Optional</span></label>
+        <p id="attachments-help" class="helper">Up to {{ max_attachments }} images, videos, or PDFs. {{ max_attachment_megabytes }} MB each; {{ max_total_megabytes }} MB in total.</p>
+        <input id="attachments" name="attachments" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.pdf,image/jpeg,image/png,image/webp,video/mp4,video/quicktime,application/pdf" aria-describedby="attachments-help{% if errors.attachments %} attachments-error{% endif %}" aria-invalid="{{ 'true' if errors.attachments else 'false' }}">
+        {% if errors.attachments %}
+          <p class="field-error" id="attachments-error">{{ errors.attachments }} Choose the files again, then resend your report.</p>
+        {% endif %}
+      </div>
+
+      <div class="field-group disclosure">
+        <label for="additional_notes">Anything else that may help? <span class="optional">Optional</span></label>
+        <p id="additional_notes-help" class="helper">For example, the steps you took, extra context, or a possible cause.</p>
+        <textarea id="additional_notes" name="additional_notes" rows="4" aria-describedby="additional_notes-help" placeholder="Add any helpful details here.">{{ form_values.additional_notes }}</textarea>
+      </div>
+
+      <details class="contact-details">
+        <summary>Would you like us to contact you? <span class="optional">Optional</span></summary>
+        <p class="helper">Share only a name and contact method if you are happy for the team to ask a follow-up question.</p>
+        <div class="contact-grid">
+          <div>
+            <label for="reporter_name">Your name</label>
+            <input id="reporter_name" name="reporter_name" type="text" maxlength="160" autocomplete="name" value="{{ form_values.reporter_name }}">
+          </div>
+          <div>
+            <label for="reporter_contact">Email or phone number</label>
+            <input id="reporter_contact" name="reporter_contact" type="text" maxlength="254" autocomplete="email" value="{{ form_values.reporter_contact }}">
+          </div>
+        </div>
+      </details>
+
+      <input id="viewport_width" name="viewport_width" type="hidden">
+      <input id="viewport_height" name="viewport_height" type="hidden">
+
+      <p class="privacy-note">We record the time of your report and basic browser/display details to help reproduce issues. Please do not include passwords, access codes, or private customer information. <a href="{{ url_for('show_report_help') }}">How reporting and privacy work</a>.</p>
+      <button class="submit-button" type="submit"><span class="button-label">Send report</span><span class="button-loading" aria-hidden="true">Sending…</span></button>
+    </form>
+  </section>
+
+  <script nonce="{{ request.state.csp_nonce }}">
+    (() => {
+      const form = document.getElementById('report-form');
+      const width = document.getElementById('viewport_width');
+      const height = document.getElementById('viewport_height');
+      const errorSummary = document.querySelector('.error-summary');
+      const submitButton = form.querySelector('.submit-button');
+      const setViewport = () => {
+        width.value = window.innerWidth || '';
+        height.value = window.innerHeight || '';
+      };
+      setViewport();
+      window.addEventListener('resize', setViewport, { passive: true });
+      form.addEventListener('submit', () => {
+        form.classList.add('is-submitting');
+        submitButton.disabled = true;
+      });
+      if (errorSummary) errorSummary.focus();
+    })();
+  </script>
+{% endblock %}

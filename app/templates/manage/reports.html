@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Report queue{% endblock %}
+
+{% block header %}
+  <header class="manage-header">
+    <div class="manage-header__content">
+      <a class="brand" href="{{ url_for('manage_reports') }}">Feedback tracker<span>Internal</span></a>
+      <div class="account-actions">
+        <span class="account-name">{{ current_user.display_name }}</span>
+        <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-button" type="submit">Sign out</button></form>
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <section class="manage-page" aria-labelledby="queue-title">
+    <div class="manage-intro">
+      <div>
+        <div class="eyebrow">Internal workspace</div>
+        <h1 id="queue-title">Report queue</h1>
+        <p class="lead">{{ unresolved_count }} unresolved {{ 'report' if unresolved_count == 1 else 'reports' }}. Unresolved includes New, Reviewing, In Progress, Cannot Reproduce, and Deferred.</p>
+      </div>
+    </div>
+
+    <nav class="summary-grid" aria-label="Report status summary">
+      {% for status in statuses %}
+        <a class="summary-card" href="{{ url_for('manage_reports') }}?status={{ status.value }}">
+          <span>{{ status|humanize }}</span>
+          <strong>{{ counts[status] }}</strong>
+          <span class="sr-only">View {{ status|humanize }} reports</span>
+        </a>
+      {% endfor %}
+    </nav>
+
+    <section class="filter-panel" aria-labelledby="filter-title">
+      <h2 id="filter-title">Find reports</h2>
+      <form class="filter-form" method="get" action="{{ url_for('manage_reports') }}">
+        <div>
+          <label for="search">Search</label>
+          <input id="search" name="search" type="search" maxlength="250" value="{{ search }}" placeholder="Reference, description, notes, or reporter">
+        </div>
+        <div>
+          <label for="status">Status</label>
+          <select id="status" name="status">
+            <option value="">All statuses</option>
+            {% for status in statuses %}<option value="{{ status.value }}" {% if selected_status == status.value %}selected{% endif %}>{{ status|humanize }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="report_type">Type</label>
+          <select id="report_type" name="report_type">
+            <option value="">All types</option>
+            {% for report_type in report_types %}<option value="{{ report_type.value }}" {% if selected_type == report_type.value %}selected{% endif %}>{{ report_type|humanize }}</option>{% endfor %}
+          </select>
+        </div>
+        <button class="filter-button" type="submit">Apply filters</button>
+      </form>
+    </section>
+
+    <section class="report-list-section" aria-labelledby="report-list-title">
+      <div class="list-heading"><h2 id="report-list-title">{{ reports|length }} matching {{ 'report' if reports|length == 1 else 'reports' }}</h2></div>
+      {% if reports %}
+        <ol class="report-list">
+          {% for report in reports %}
+            <li>
+              <a class="report-row" href="{{ url_for('manage_report_detail', reference=report.reference) }}">
+                <span class="report-reference">{{ report.reference }}</span>
+                <span class="report-copy"><strong>{{ report.description }}</strong><small>{{ report.report_type|humanize }}{% if report.reporter_name %} · {{ report.reporter_name }}{% endif %}</small></span>
+                <span class="status-badge status-{{ report.status.value }}">{{ report.status|humanize }}</span>
+                <span class="report-meta">Updated {{ report.updated_at|datetime }}{% if report.attachment_count %} · {{ report.attachment_count }} attachment{{ '' if report.attachment_count == 1 else 's' }}{% endif %}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <div class="empty-state"><h2>No reports match these filters</h2><p>Try removing a filter or searching with different wording.</p><a class="secondary-link" href="{{ url_for('manage_reports') }}">Clear filters</a></div>
+      {% endif %}
+    </section>
+  </section>
+{% endblock %}

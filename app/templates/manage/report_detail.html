@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}{{ detail.report.reference }}{% endblock %}
+
+{% block header %}
+  <header class="manage-header">
+    <div class="manage-header__content">
+      <a class="brand" href="{{ url_for('manage_reports') }}">Feedback tracker<span>Internal</span></a>
+      <div class="account-actions"><span class="account-name">{{ current_user.display_name }}</span><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-button" type="submit">Sign out</button></form></div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <section class="manage-page detail-page" aria-labelledby="report-title">
+    <a class="back-link" href="{{ url_for('manage_reports') }}">Back to report queue</a>
+    <div class="detail-header">
+      <div><div class="eyebrow">{{ detail.report.reference }}</div><h1 id="report-title">{{ detail.report.report_type|humanize }}</h1></div>
+      <span class="status-badge status-{{ detail.report.status.value }}">{{ detail.report.status|humanize }}</span>
+    </div>
+    {% if action_error %}<div class="error-summary" role="alert"><h2>We could not save that update</h2><p>{{ action_error }}</p></div>{% endif %}
+    <div class="detail-layout">
+      <div class="detail-main">
+        <section class="detail-panel"><h2>What was reported</h2><p class="report-description">{{ detail.report.description }}</p>{% if detail.report.additional_notes %}<h3>Additional notes</h3><p>{{ detail.report.additional_notes }}</p>{% endif %}</section>
+        <section class="detail-panel"><h2>Reporter and context</h2><dl class="metadata-grid"><div><dt>Submitted</dt><dd>{{ detail.report.submitted_at|datetime }}</dd></div><div><dt>Source</dt><dd>{{ detail.report.source|humanize }}</dd></div><div><dt>Reporter</dt><dd>{{ detail.report.reporter_name or 'Not provided' }}</dd></div><div><dt>Contact</dt><dd>{{ detail.report.reporter_contact or 'Not provided' }}</dd></div><div><dt>Browser</dt><dd>{{ detail.report.reporter_context.browser_family or 'Not captured' }}</dd></div><div><dt>Operating system</dt><dd>{{ detail.report.reporter_context.operating_system or 'Not captured' }}</dd></div></dl></section>
+        <section class="detail-panel"><h2>Attachments</h2>{% if detail.attachments %}<ul class="attachment-list">{% for attachment in detail.attachments %}<li><a href="{{ url_for('open_attachment', reference=detail.report.reference, attachment_id=attachment.id) }}">{{ attachment.original_filename }}</a><span>{{ attachment.mime_type }} · {{ (attachment.byte_size / 1024)|round(1) }} KB</span></li>{% endfor %}</ul><p class="helper">Links create a private, short-lived download URL.</p>{% else %}<p class="muted-copy">No attachments were provided.</p>{% endif %}</section>
+        <section class="detail-panel"><h2>History</h2><ol class="history-list">{% for item in detail.history %}<li><p><strong>{{ item.event_type|humanize }}</strong> <span>{{ item.occurred_at|datetime }}</span></p>{% if item.event_text %}<p>{{ item.event_text }}</p>{% endif %}<small>By {{ item.actor_display_name or item.actor_type|humanize }}</small></li>{% endfor %}</ol></section>
+      </div>
+      <aside class="action-panel" aria-labelledby="actions-title">
+        <h2 id="actions-title">Update report</h2>
+        {% if current_user.role.value == 'manager' %}
+          <p class="helper">Status changes and notes are recorded in the report history.</p>
+          <form method="post" action="{{ url_for('update_report', reference=detail.report.reference) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="field-group"><label for="new_status">Status</label><select id="new_status" name="new_status"><option value="">Keep {{ detail.report.status|humanize }}</option>{% for status in statuses %}<option value="{{ status.value }}">{{ status|humanize }}</option>{% endfor %}</select></div>
+            <div class="field-group"><label for="internal_note">Internal note <span class="optional">Optional</span></label><textarea id="internal_note" name="internal_note" rows="4" maxlength="10000"></textarea></div>
+            <div class="field-group"><label for="resolution_note">Resolution note <span class="optional">Required for Resolved or Closed</span></label><textarea id="resolution_note" name="resolution_note" rows="4" maxlength="10000"></textarea></div>
+            <div class="field-group"><label for="duplicate_reference">Canonical report reference <span class="optional">Optional</span></label><input id="duplicate_reference" name="duplicate_reference" type="text" placeholder="RPT-YYYYMMDD-XXXXXXXX" maxlength="32"><p class="helper">Adding a reference marks this report as Duplicate.</p></div>
+            <button class="submit-button" type="submit">Save update</button>
+          </form>
+        {% else %}<p>You have view-only access. Ask a manager to update this report.</p>{% endif %}
+      </aside>
+    </div>
+  </section>
+{% endblock %}

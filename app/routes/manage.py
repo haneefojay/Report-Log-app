@@ -1,0 +1,399 @@
+from __future__ import annotations
+
+import logging
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Body, Form, Path, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from pydantic import BaseModel, Field, ValidationError
+
+from app.core.security import csrf_token_is_valid, ensure_csrf_token
+from app.domain.management import InternalUser, ReportActionCommand
+from app.domain.reports import InternalRole, ReportStatus, ReportType
+from app.services.attachments import AttachmentStorage, AttachmentStorageError
+from app.services.management import ManagementService
+from app.services.management_auth import (
+    ManagementAuthenticationError,
+    ManagementAuthenticationService,
+)
+from app.web import templates
+
+router = APIRouter(prefix="/manage", tags=["internal management"])
+logger = logging.getLogger(__name__)
+
+
+class AccessTokenPayload(BaseModel):
+    access_token: str = Field(min_length=20, max_length=10_000)
+
+
+def get_management_service(request: Request) -> ManagementService | None:
+    return getattr(request.app.state, "management_service", None)
+
+
+def get_management_auth_service(
+    request: Request,
+) -> ManagementAuthenticationService | None:
+    return getattr(request.app.state, "management_auth_service", None)
+
+
+def get_attachment_storage(request: Request) -> AttachmentStorage:
+    return request.app.state.attachment_storage
+
+
+def get_management_login_rate_limiter(request: Request):
+    return request.app.state.management_login_rate_limiter
+
+
+@router.get("/login", response_class=HTMLResponse, response_model=None)
+def show_login(request: Request) -> HTMLResponse | RedirectResponse:
+    if _current_user(request) is not None:
+        return RedirectResponse(url=request.url_for("manage_reports"), status_code=303)
+    return _login_response(request)
+
+
+@router.post("/login", response_class=HTMLResponse)
+def request_login_link(
+    request: Request,
+    email: Annotated[str, Form(max_length=254)],
+) -> HTMLResponse:
+    auth_service = get_management_auth_service(request)
+    if auth_service is None:
+        return _login_response(
+            request,
+            status_code=503,
+            error="Internal access has not been configured yet.",
+        )
+    retry_after = get_management_login_rate_limiter(request).try_acquire(
+        _client_address(request)
+    )
+    if retry_after is not None:
+        response = _login_response(
+            request,
+            email=email,
+            error="Please wait a few minutes before requesting another sign-in link.",
+            status_code=429,
+        )
+        response.headers["Retry-After"] = str(retry_after)
+        return response
+    try:
+        auth_service.request_magic_link(email)
+    except ManagementAuthenticationError as error:
+        return _login_response(request, email=email, error=str(error))
+    except Exception:
+        logger.exception("Unable to send management magic link.")
+        return _login_response(
+            request,
+            email=email,
+            status_code=503,
+            error="We could not send a sign-in link. Please try again shortly.",
+        )
+
+    return _login_response(request, email=email, sent=True)
+
+
+@router.get("/auth/callback", response_class=HTMLResponse, response_model=None)
+def auth_callback(
+    request: Request,
+    token_hash: Annotated[str | None, Query(max_length=2_048)] = None,
+    token_type: Annotated[str | None, Query(alias="type", max_length=32)] = None,
+) -> HTMLResponse | RedirectResponse:
+    if token_hash and token_type:
+        auth_service = get_management_auth_service(request)
+        if auth_service is None:
+            return _login_response(
+                request,
+                status_code=503,
+                error="Internal access has not been configured yet.",
+            )
+        try:
+            internal_user = auth_service.establish_from_token_hash(
+                token_hash, token_type
+            )
+        except ManagementAuthenticationError as error:
+            return _login_response(request, error=str(error))
+        _start_session(request, internal_user)
+        return RedirectResponse(url=request.url_for("manage_reports"), status_code=303)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="manage/auth_callback.html",
+    )
+
+
+@router.post("/auth/session")
+def establish_session_from_fragment(
+    request: Request,
+    payload: Annotated[AccessTokenPayload, Body()],
+) -> JSONResponse:
+    auth_service = get_management_auth_service(request)
+    if auth_service is None:
+        return JSONResponse(
+            {"error": "Internal access has not been configured yet."}, status_code=503
+        )
+    try:
+        internal_user = auth_service.establish_from_access_token(payload.access_token)
+    except ManagementAuthenticationError as error:
+        return JSONResponse({"error": str(error)}, status_code=401)
+    _start_session(request, internal_user)
+    return JSONResponse({"redirect_to": str(request.url_for("manage_reports"))})
+
+
+@router.post("/logout")
+def logout(
+    request: Request,
+    csrf_token: Annotated[str | None, Form(max_length=200)] = None,
+) -> RedirectResponse:
+    if not csrf_token_is_valid(request, csrf_token):
+        return RedirectResponse(url=request.url_for("show_login"), status_code=303)
+    request.session.clear()
+    return RedirectResponse(url=request.url_for("show_login"), status_code=303)
+
+
+@router.get("/reports", response_class=HTMLResponse, response_model=None)
+def manage_reports(
+    request: Request,
+    search: Annotated[str | None, Query(max_length=250)] = None,
+    status: Annotated[str | None, Query(max_length=32)] = None,
+    report_type: Annotated[str | None, Query(max_length=32)] = None,
+) -> HTMLResponse | RedirectResponse:
+    current_user = _require_current_user_or_redirect(request)
+    if isinstance(current_user, RedirectResponse):
+        return current_user
+    management_service = _management_service_or_error(request)
+    if management_service is None:
+        return _login_response(
+            request, status_code=503, error="Internal access is unavailable."
+        )
+
+    selected_status = _parse_filter(status, ReportStatus)
+    selected_type = _parse_filter(report_type, ReportType)
+    reports = management_service.list_reports(
+        search=search, status=selected_status, report_type=selected_type
+    )
+    counts = management_service.count_reports()
+    unresolved_count = sum(
+        counts[item]
+        for item in (
+            ReportStatus.NEW,
+            ReportStatus.REVIEWING,
+            ReportStatus.IN_PROGRESS,
+            ReportStatus.CANNOT_REPRODUCE,
+            ReportStatus.DEFERRED,
+        )
+    )
+    return templates.TemplateResponse(
+        request=request,
+        name="manage/reports.html",
+        context={
+            "current_user": current_user,
+            "reports": reports,
+            "counts": counts,
+            "unresolved_count": unresolved_count,
+            "search": search or "",
+            "selected_status": selected_status.value if selected_status else "",
+            "selected_type": selected_type.value if selected_type else "",
+            "statuses": list(ReportStatus),
+            "report_types": list(ReportType),
+            "csrf_token": ensure_csrf_token(request),
+        },
+    )
+
+
+@router.get("/reports/{reference}", response_class=HTMLResponse, response_model=None)
+def manage_report_detail(
+    request: Request,
+    reference: Annotated[str, Path(pattern=r"^RPT-\d{8}-[A-Z0-9]{8}$")],
+    action_error: Annotated[str | None, Query(max_length=500)] = None,
+) -> HTMLResponse | RedirectResponse:
+    current_user = _require_current_user_or_redirect(request)
+    if isinstance(current_user, RedirectResponse):
+        return current_user
+    management_service = _management_service_or_error(request)
+    if management_service is None:
+        return _login_response(
+            request, status_code=503, error="Internal access is unavailable."
+        )
+    detail = management_service.get_report_detail(reference)
+    if detail is None:
+        return templates.TemplateResponse(
+            request=request,
+            name="manage/not_found.html",
+            context={"current_user": current_user, "reference": reference},
+            status_code=404,
+        )
+    return templates.TemplateResponse(
+        request=request,
+        name="manage/report_detail.html",
+        context={
+            "current_user": current_user,
+            "detail": detail,
+            "statuses": list(ReportStatus),
+            "action_error": action_error,
+            "csrf_token": ensure_csrf_token(request),
+        },
+    )
+
+
+@router.post("/reports/{reference}/actions", response_class=HTMLResponse)
+def update_report(
+    request: Request,
+    reference: Annotated[str, Path(pattern=r"^RPT-\d{8}-[A-Z0-9]{8}$")],
+    new_status: Annotated[str | None, Form(max_length=32)] = None,
+    internal_note: Annotated[str | None, Form(max_length=10_000)] = None,
+    resolution_note: Annotated[str | None, Form(max_length=10_000)] = None,
+    duplicate_reference: Annotated[str | None, Form(max_length=32)] = None,
+    csrf_token: Annotated[str | None, Form(max_length=200)] = None,
+) -> RedirectResponse:
+    current_user = _require_current_user_or_redirect(request)
+    if isinstance(current_user, RedirectResponse):
+        return current_user
+    if current_user.role is not InternalRole.MANAGER:
+        return _detail_redirect(reference, "Only managers can update reports.")
+    if not csrf_token_is_valid(request, csrf_token):
+        return _detail_redirect(
+            reference, "Your session expired. Reload the report and try again."
+        )
+    management_service = _management_service_or_error(request)
+    if management_service is None:
+        return _detail_redirect(reference, "Internal access is unavailable.")
+    try:
+        action = ReportActionCommand(
+            new_status=new_status or None,
+            internal_note=internal_note or None,
+            resolution_note=resolution_note or None,
+            duplicate_reference=duplicate_reference or None,
+        )
+        management_service.apply_action(
+            reference=reference, actor=current_user, action=action
+        )
+    except (ValidationError, ValueError, PermissionError) as error:
+        return _detail_redirect(reference, str(error))
+    except Exception:
+        logger.exception("Unable to apply report action.")
+        return _detail_redirect(
+            reference, "We could not save that update. Please try again."
+        )
+    return RedirectResponse(
+        url=request.url_for("manage_report_detail", reference=reference),
+        status_code=303,
+    )
+
+
+@router.get("/reports/{reference}/attachments/{attachment_id}", response_model=None)
+def open_attachment(
+    request: Request,
+    reference: Annotated[str, Path(pattern=r"^RPT-\d{8}-[A-Z0-9]{8}$")],
+    attachment_id: UUID,
+) -> RedirectResponse | HTMLResponse:
+    current_user = _require_current_user_or_redirect(request)
+    if isinstance(current_user, RedirectResponse):
+        return current_user
+    management_service = _management_service_or_error(request)
+    if management_service is None:
+        return _login_response(
+            request, status_code=503, error="Internal access is unavailable."
+        )
+    detail = management_service.get_report_detail(reference)
+    attachment = (
+        next((item for item in detail.attachments if item.id == attachment_id), None)
+        if detail
+        else None
+    )
+    if attachment is None:
+        return templates.TemplateResponse(
+            request=request,
+            name="manage/not_found.html",
+            context={"current_user": current_user, "reference": reference},
+            status_code=404,
+        )
+    try:
+        signed_url = get_attachment_storage(request).create_signed_url(attachment, 300)
+    except AttachmentStorageError as error:
+        return templates.TemplateResponse(
+            request=request,
+            name="manage/report_detail.html",
+            context={
+                "current_user": current_user,
+                "detail": detail,
+                "statuses": list(ReportStatus),
+                "action_error": str(error),
+                "csrf_token": ensure_csrf_token(request),
+            },
+            status_code=503,
+        )
+    return RedirectResponse(url=signed_url, status_code=303)
+
+
+def _login_response(
+    request: Request,
+    *,
+    email: str = "",
+    error: str | None = None,
+    sent: bool = False,
+    status_code: int = 200,
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request,
+        name="manage/login.html",
+        context={"email": email, "error": error, "sent": sent},
+        status_code=status_code,
+    )
+
+
+def _start_session(request: Request, user: InternalUser) -> None:
+    request.session.clear()
+    request.session["internal_user_id"] = str(user.id)
+
+
+def _current_user(request: Request) -> InternalUser | None:
+    raw_user_id = request.session.get("internal_user_id")
+    if not isinstance(raw_user_id, str):
+        return None
+    management_service = _management_service_or_error(request)
+    if management_service is None:
+        return None
+    try:
+        return management_service.get_internal_user(UUID(raw_user_id))
+    except (ValueError, TypeError):
+        request.session.clear()
+        return None
+    except Exception:
+        logger.exception("Unable to load internal session identity.")
+        return None
+
+
+def _require_current_user_or_redirect(
+    request: Request,
+) -> InternalUser | RedirectResponse:
+    current_user = _current_user(request)
+    if current_user is not None:
+        return current_user
+    request.session.clear()
+    return RedirectResponse(url=request.url_for("show_login"), status_code=303)
+
+
+def _management_service_or_error(request: Request) -> ManagementService | None:
+    if not request.app.state.settings.management_is_configured:
+        return None
+    return get_management_service(request)
+
+
+def _parse_filter(value: str | None, enum_type: type[ReportStatus] | type[ReportType]):
+    if not value:
+        return None
+    try:
+        return enum_type(value)
+    except ValueError:
+        return None
+
+
+def _detail_redirect(reference: str, error: str) -> RedirectResponse:
+    from urllib.parse import urlencode
+
+    query = urlencode({"action_error": error})
+    return RedirectResponse(url=f"/manage/reports/{reference}?{query}", status_code=303)
+
+
+def _client_address(request: Request) -> str:
+    return request.client.host if request.client else "unknown"

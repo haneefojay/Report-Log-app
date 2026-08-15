@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Reporting and privacy information{% endblock %}
+
+{% block content %}
+  <section class="report-card information-card" aria-labelledby="information-title">
+    <div class="eyebrow">Closed testing feedback</div>
+    <h1 id="information-title">How reporting works</h1>
+    <p class="lead">This short form gives the team a reliable record of what you found during testing.</p>
+
+    <section class="information-section" aria-labelledby="helpful-report-title">
+      <h2 id="helpful-report-title">What makes a helpful report?</h2>
+      <ul class="information-list">
+        <li>Describe what happened and what you expected to happen.</li>
+        <li>Mention the screen or step where you noticed it, if you can.</li>
+        <li>Add a screenshot or short screen video when it helps explain the issue.</li>
+      </ul>
+      <p>You do not need to know technical terms or reproduce an issue perfectly. Your description is enough to send a report.</p>
+    </section>
+
+    <section class="information-section" aria-labelledby="attachments-title">
+      <h2 id="attachments-title">Attachments</h2>
+      <p>You may add up to {{ max_attachments }} images, videos, or PDFs: up to {{ max_attachment_megabytes }} MB per file and {{ max_total_megabytes }} MB altogether.</p>
+      <p>Supported files are JPEG, PNG, WebP, MP4, MOV, and PDF.</p>
+    </section>
+
+    <section class="information-section" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">What we record and how we use it</h2>
+      <p>We store your report, any files you attach, the time it was submitted, and basic browser, operating-system, and display details. This helps the internal team investigate and resolve feedback.</p>
+      <p>Your report and attachments are private to authorised internal reviewers. They are not publicly listed or shared through a public link.</p>
+      <p>Please do not submit passwords, access codes, payment details, private customer information, or anything else you would not want the testing team to see. Add your name or contact details only if you are happy for the team to follow up.</p>
+    </section>
+
+    <section class="information-section" aria-labelledby="next-title">
+      <h2 id="next-title">What happens next?</h2>
+      <p>After you send a report, you receive a reference. The team reviews new reports on business days and uses the reference to keep track of the outcome.</p>
+    </section>
+
+    <a class="submit-button information-cta" href="{{ url_for('show_report_form') }}">Send a report</a>
+  </section>
+{% endblock %}

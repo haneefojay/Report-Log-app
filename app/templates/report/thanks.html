@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Report received{% endblock %}
+
+{% block content %}
+  <section class="report-card confirmation-card" aria-labelledby="confirmation-title">
+    <div class="eyebrow">Report received</div>
+    <h1 id="confirmation-title">Thank you for letting us know.</h1>
+    <p class="lead">Your feedback has been recorded for the team to review.</p>
+    <div class="reference-panel" aria-label="Your report reference">
+      <span>Your reference</span>
+      <strong>{{ reference }}</strong>
+    </div>
+    <p class="privacy-note">Keep this reference if the team needs to follow up. You can close this page now.</p>
+    <div class="inline-actions">
+      <a class="secondary-link" href="{{ url_for('show_report_form') }}">Send another report</a>
+      <a class="plain-link" href="{{ url_for('show_report_help') }}">Reporting and privacy information</a>
+    </div>
+  </section>
+{% endblock %}
