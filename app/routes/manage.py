@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.core.security import csrf_token_is_valid, ensure_csrf_token
 from app.domain.management import InternalUser, ReportActionCommand
-from app.domain.reports import InternalRole, ReportStatus, ReportType
+from app.domain.reports import InternalRole, ReportStatus, ReportType, StoredAttachment
 from app.services.attachments import AttachmentStorage, AttachmentStorageError
 from app.services.management import ManagementService
 from app.services.management_auth import (
@@ -222,6 +222,7 @@ def manage_report_detail(
             context={"current_user": current_user, "reference": reference},
             status_code=404,
         )
+    preview_urls = _create_preview_urls(request, detail.attachments)
     return templates.TemplateResponse(
         request=request,
         name="manage/report_detail.html",
@@ -231,6 +232,12 @@ def manage_report_detail(
             "statuses": list(ReportStatus),
             "action_error": action_error,
             "csrf_token": ensure_csrf_token(request),
+            "preview_urls": preview_urls,
+            "preview_kinds": {
+                attachment.id: preview_kind
+                for attachment in detail.attachments
+                if (preview_kind := _preview_kind(attachment.mime_type))
+            },
         },
     )
 
@@ -280,8 +287,10 @@ def update_report(
     )
 
 
-@router.get("/reports/{reference}/attachments/{attachment_id}", response_model=None)
-def open_attachment(
+@router.get(
+    "/reports/{reference}/attachments/{attachment_id}/view", response_model=None
+)
+def view_attachment(
     request: Request,
     reference: Annotated[str, Path(pattern=r"^RPT-\d{8}-[A-Z0-9]{8}$")],
     attachment_id: UUID,
@@ -295,11 +304,7 @@ def open_attachment(
             request, status_code=503, error="Internal access is unavailable."
         )
     detail = management_service.get_report_detail(reference)
-    attachment = (
-        next((item for item in detail.attachments if item.id == attachment_id), None)
-        if detail
-        else None
-    )
+    attachment = _find_attachment(detail.attachments, attachment_id) if detail else None
     if attachment is None:
         return templates.TemplateResponse(
             request=request,
@@ -308,7 +313,9 @@ def open_attachment(
             status_code=404,
         )
     try:
-        signed_url = get_attachment_storage(request).create_signed_url(attachment, 300)
+        signed_url = get_attachment_storage(request).create_signed_url(
+            attachment, 300, download=False
+        )
     except AttachmentStorageError as error:
         return templates.TemplateResponse(
             request=request,
@@ -319,6 +326,56 @@ def open_attachment(
                 "statuses": list(ReportStatus),
                 "action_error": str(error),
                 "csrf_token": ensure_csrf_token(request),
+                "preview_urls": {},
+                "preview_kinds": {},
+            },
+            status_code=503,
+        )
+    return RedirectResponse(url=signed_url, status_code=303)
+
+
+@router.get(
+    "/reports/{reference}/attachments/{attachment_id}/download", response_model=None
+)
+@router.get("/reports/{reference}/attachments/{attachment_id}", response_model=None)
+def download_attachment(
+    request: Request,
+    reference: Annotated[str, Path(pattern=r"^RPT-\d{8}-[A-Z0-9]{8}$")],
+    attachment_id: UUID,
+) -> RedirectResponse | HTMLResponse:
+    current_user = _require_current_user_or_redirect(request)
+    if isinstance(current_user, RedirectResponse):
+        return current_user
+    management_service = _management_service_or_error(request)
+    if management_service is None:
+        return _login_response(
+            request, status_code=503, error="Internal access is unavailable."
+        )
+    detail = management_service.get_report_detail(reference)
+    attachment = _find_attachment(detail.attachments, attachment_id) if detail else None
+    if attachment is None:
+        return templates.TemplateResponse(
+            request=request,
+            name="manage/not_found.html",
+            context={"current_user": current_user, "reference": reference},
+            status_code=404,
+        )
+    try:
+        signed_url = get_attachment_storage(request).create_signed_url(
+            attachment, 300, download=True
+        )
+    except AttachmentStorageError as error:
+        return templates.TemplateResponse(
+            request=request,
+            name="manage/report_detail.html",
+            context={
+                "current_user": current_user,
+                "detail": detail,
+                "statuses": list(ReportStatus),
+                "action_error": str(error),
+                "csrf_token": ensure_csrf_token(request),
+                "preview_urls": {},
+                "preview_kinds": {},
             },
             status_code=503,
         )
@@ -377,6 +434,39 @@ def _management_service_or_error(request: Request) -> ManagementService | None:
     if not request.app.state.settings.management_is_configured:
         return None
     return get_management_service(request)
+
+
+def _create_preview_urls(
+    request: Request, attachments: list[StoredAttachment]
+) -> dict[UUID, str]:
+    preview_urls: dict[UUID, str] = {}
+    storage = get_attachment_storage(request)
+    for attachment in attachments:
+        if _preview_kind(attachment.mime_type) is None:
+            continue
+        try:
+            preview_urls[attachment.id] = storage.create_signed_url(
+                attachment, 300, download=False
+            )
+        except AttachmentStorageError:
+            logger.warning("Attachment preview URL could not be created.")
+    return preview_urls
+
+
+def _preview_kind(mime_type: str) -> str | None:
+    if mime_type.startswith("image/"):
+        return "image"
+    if mime_type.startswith("video/"):
+        return "video"
+    if mime_type == "application/pdf":
+        return "pdf"
+    return None
+
+
+def _find_attachment(
+    attachments: list[StoredAttachment], attachment_id: UUID
+) -> StoredAttachment | None:
+    return next((item for item in attachments if item.id == attachment_id), None)
 
 
 def _parse_filter(value: str | None, enum_type: type[ReportStatus] | type[ReportType]):

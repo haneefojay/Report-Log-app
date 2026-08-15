@@ -36,7 +36,7 @@ This guide covers the small set of operational activities needed to run the Feed
 - Browser responses receive CSP with per-request script nonces, `nosniff`, anti-framing, referrer, permissions, and production HSTS headers.
 - Manager updates and logout require a session-bound CSRF token.
 - Public report submission and management magic-link requests are independently rate-limited per process. Configure an edge/WAF limit as the production control because per-process limits do not coordinate across replicas.
-- The browser has no direct database or Storage write privileges. Attachment links are signed only after an internal authorisation check and expire after five minutes.
+- The browser has no direct database or Storage write privileges. Viewable attachments are previewed through short-lived signed URLs only after an internal authorisation check; the separate Download action creates a download-oriented signed URL. Both expire after five minutes.
 - Do not enable broad CORS. The application is intentionally same-origin in v1.
 
 ## Monitoring and review

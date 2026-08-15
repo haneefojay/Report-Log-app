@@ -1,9 +1,14 @@
+from datetime import UTC, datetime
+from uuid import uuid4
+
 import pytest
 
+from app.domain.reports import StoredAttachment
 from app.services.attachments import (
     AttachmentUploadService,
     AttachmentValidationError,
     IncomingAttachment,
+    InMemoryAttachmentStorage,
 )
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n" + (b"\x00" * 32)
@@ -63,3 +68,23 @@ def test_rejects_files_larger_than_the_individual_limit(
                 )
             ]
         )
+
+
+def test_signed_attachment_urls_distinguish_preview_and_download() -> None:
+    storage = InMemoryAttachmentStorage()
+    attachment = StoredAttachment(
+        id=uuid4(),
+        report_id=uuid4(),
+        original_filename="screen.png",
+        mime_type="image/png",
+        byte_size=len(PNG_SIGNATURE),
+        storage_object_key="reports/example/screen.png",
+        uploaded_at=datetime.now(UTC),
+    )
+    storage.objects[attachment.storage_object_key] = PNG_SIGNATURE
+
+    preview_url = storage.create_signed_url(attachment, 300)
+    download_url = storage.create_signed_url(attachment, 300, download=True)
+
+    assert preview_url.endswith("?action=view")
+    assert download_url.endswith("?action=download")

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from hmac import compare_digest
 from secrets import token_urlsafe
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from fastapi import Request
@@ -28,7 +29,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         )
         if request.url.path != "/docs":
             response.headers["Content-Security-Policy"] = _content_security_policy(
-                csp_nonce
+                csp_nonce, _storage_origin(request)
             )
         if request.app.state.settings.app_environment == "production":
             response.headers["Strict-Transport-Security"] = (
@@ -61,7 +62,18 @@ def _safe_request_id(candidate: str | None) -> str:
     return str(uuid4())
 
 
-def _content_security_policy(csp_nonce: str) -> str:
+def _storage_origin(request: Request) -> str | None:
+    supabase_url = request.app.state.settings.supabase_url
+    if supabase_url is None:
+        return None
+    parsed = urlsplit(str(supabase_url))
+    if parsed.scheme != "https" or not parsed.netloc:
+        return None
+    return f"{parsed.scheme}://{parsed.netloc}"
+
+
+def _content_security_policy(csp_nonce: str, storage_origin: str | None) -> str:
+    storage_source = f" {storage_origin}" if storage_origin else ""
     return "; ".join(
         (
             "default-src 'self'",
@@ -69,7 +81,9 @@ def _content_security_policy(csp_nonce: str) -> str:
             "connect-src 'self'",
             "form-action 'self'",
             "frame-ancestors 'none'",
-            "img-src 'self' data:",
+            f"img-src 'self' data:{storage_source}",
+            f"media-src 'self'{storage_source}",
+            f"frame-src 'self'{storage_source}",
             "object-src 'none'",
             f"script-src 'self' 'nonce-{csp_nonce}'",
             "style-src 'self'",

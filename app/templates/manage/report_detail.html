@@ -23,7 +23,40 @@
       <div class="detail-main">
         <section class="detail-panel"><h2>What was reported</h2><p class="report-description">{{ detail.report.description }}</p>{% if detail.report.additional_notes %}<h3>Additional notes</h3><p>{{ detail.report.additional_notes }}</p>{% endif %}</section>
         <section class="detail-panel"><h2>Reporter and context</h2><dl class="metadata-grid"><div><dt>Submitted</dt><dd>{{ detail.report.submitted_at|datetime }}</dd></div><div><dt>Source</dt><dd>{{ detail.report.source|humanize }}</dd></div><div><dt>Reporter</dt><dd>{{ detail.report.reporter_name or 'Not provided' }}</dd></div><div><dt>Contact</dt><dd>{{ detail.report.reporter_contact or 'Not provided' }}</dd></div><div><dt>Browser</dt><dd>{{ detail.report.reporter_context.browser_family or 'Not captured' }}</dd></div><div><dt>Operating system</dt><dd>{{ detail.report.reporter_context.operating_system or 'Not captured' }}</dd></div></dl></section>
-        <section class="detail-panel"><h2>Attachments</h2>{% if detail.attachments %}<ul class="attachment-list">{% for attachment in detail.attachments %}<li><a href="{{ url_for('open_attachment', reference=detail.report.reference, attachment_id=attachment.id) }}">{{ attachment.original_filename }}</a><span>{{ attachment.mime_type }} · {{ (attachment.byte_size / 1024)|round(1) }} KB</span></li>{% endfor %}</ul><p class="helper">Links create a private, short-lived download URL.</p>{% else %}<p class="muted-copy">No attachments were provided.</p>{% endif %}</section>
+        <section class="detail-panel">
+          <h2>Attachments</h2>
+          {% if detail.attachments %}
+            <ul class="attachment-list attachment-list--previews">
+              {% for attachment in detail.attachments %}
+                {% set preview_kind = preview_kinds.get(attachment.id) %}
+                {% set preview_url = preview_urls.get(attachment.id) %}
+                <li class="attachment-item">
+                  <div class="attachment-heading"><div><strong>{{ attachment.original_filename }}</strong><span>{{ attachment.mime_type }} · {{ (attachment.byte_size / 1024)|round(1) }} KB</span></div></div>
+                  {% if preview_url and preview_kind == 'image' %}
+                    <figure class="attachment-preview attachment-preview--image"><img src="{{ preview_url }}" alt="Preview of {{ attachment.original_filename }}" loading="lazy" referrerpolicy="no-referrer"></figure>
+                  {% elif preview_url and preview_kind == 'video' %}
+                    <div class="attachment-preview attachment-preview--video"><video controls preload="metadata" referrerpolicy="no-referrer"><source src="{{ preview_url }}" type="{{ attachment.mime_type }}">Your browser cannot play this video. Use View or Download instead.</video></div>
+                  {% elif preview_url and preview_kind == 'pdf' %}
+                    <iframe class="attachment-preview attachment-preview--pdf" src="{{ preview_url }}" title="Preview of {{ attachment.original_filename }}" loading="lazy" referrerpolicy="no-referrer"></iframe>
+                  {% elif preview_kind %}
+                    <p class="helper">This attachment is available, but its preview could not be loaded. Use View or Download.</p>
+                  {% else %}
+                    <p class="helper">This file type is not previewable in the browser. Use View or Download.</p>
+                  {% endif %}
+                  <div class="attachment-actions" aria-label="Actions for {{ attachment.original_filename }}">
+                    <a class="attachment-action" href="{{ url_for('view_attachment', reference=detail.report.reference, attachment_id=attachment.id) }}" target="_blank" rel="noopener">View</a>
+                    <a class="attachment-action" href="{{ url_for('download_attachment', reference=detail.report.reference, attachment_id=attachment.id) }}">Download</a>
+                    <button class="attachment-action attachment-share" type="button" data-share-url="{{ url_for('view_attachment', reference=detail.report.reference, attachment_id=attachment.id) }}" data-attachment-name="{{ attachment.original_filename }}">Share</button>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+            <p id="attachment-share-status" class="helper" role="status" aria-live="polite"></p>
+            <p class="helper">Previews and download links are private and expire after five minutes. Shared links require the recipient to sign in with an authorised internal account.</p>
+          {% else %}
+            <p class="muted-copy">No attachments were provided.</p>
+          {% endif %}
+        </section>
         <section class="detail-panel"><h2>History</h2><ol class="history-list">{% for item in detail.history %}<li><p><strong>{{ item.event_type|humanize }}</strong> <span>{{ item.occurred_at|datetime }}</span></p>{% if item.event_text %}<p>{{ item.event_text }}</p>{% endif %}<small>By {{ item.actor_display_name or item.actor_type|humanize }}</small></li>{% endfor %}</ol></section>
       </div>
       <aside class="action-panel" aria-labelledby="actions-title">
@@ -42,4 +75,27 @@
       </aside>
     </div>
   </section>
+  <script nonce="{{ request.state.csp_nonce }}">
+    (() => {
+      const status = document.getElementById('attachment-share-status');
+      for (const button of document.querySelectorAll('.attachment-share')) {
+        button.addEventListener('click', async () => {
+          const url = new URL(button.dataset.shareUrl, window.location.origin).href;
+          const name = button.dataset.attachmentName;
+          try {
+            if (navigator.share) {
+              await navigator.share({ title: name, url });
+              if (status) status.textContent = 'Share options opened.';
+              return;
+            }
+            await navigator.clipboard.writeText(url);
+            if (status) status.textContent = 'Secure internal link copied.';
+          } catch (error) {
+            if (error && error.name === 'AbortError') return;
+            if (status) status.textContent = 'Could not share this link. Open View and copy the address instead.';
+          }
+        });
+      }
+    })();
+  </script>
 {% endblock %}

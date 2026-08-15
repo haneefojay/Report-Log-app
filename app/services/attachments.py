@@ -54,7 +54,7 @@ class AttachmentStorage(Protocol):
     def delete_all(self, attachments: list[StoredAttachment]) -> None: ...
 
     def create_signed_url(
-        self, attachment: StoredAttachment, expires_in: int
+        self, attachment: StoredAttachment, expires_in: int, *, download: bool = False
     ) -> str: ...
 
 
@@ -171,10 +171,13 @@ class InMemoryAttachmentStorage:
         for attachment in attachments:
             self.objects.pop(attachment.storage_object_key, None)
 
-    def create_signed_url(self, attachment: StoredAttachment, expires_in: int) -> str:
+    def create_signed_url(
+        self, attachment: StoredAttachment, expires_in: int, *, download: bool = False
+    ) -> str:
         if attachment.storage_object_key not in self.objects:
             raise AttachmentStorageError("The attachment is no longer available.")
-        return f"/manage/testing-attachments/{attachment.id}"
+        action = "download" if download else "view"
+        return f"/manage/testing-attachments/{attachment.id}?action={action}"
 
 
 class SupabaseAttachmentStorage:
@@ -222,12 +225,13 @@ class SupabaseAttachmentStorage:
         if attachments:
             self._bucket.remove([item.storage_object_key for item in attachments])
 
-    def create_signed_url(self, attachment: StoredAttachment, expires_in: int) -> str:
+    def create_signed_url(
+        self, attachment: StoredAttachment, expires_in: int, *, download: bool = False
+    ) -> str:
         try:
+            options = {"download": attachment.original_filename} if download else None
             response = self._bucket.create_signed_url(
-                attachment.storage_object_key,
-                expires_in,
-                {"download": attachment.original_filename},
+                attachment.storage_object_key, expires_in, options
             )
             signed_url = response.get("signedURL") or response.get("signedUrl")
         except Exception as error:

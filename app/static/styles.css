@@ -245,9 +245,19 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus
 .metadata-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin: 0; }
 .metadata-grid dt { color: var(--color-muted-foreground); font-size: .8125rem; font-weight: 700; }
 .metadata-grid dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
-.attachment-list { display: grid; gap: .7rem; }
-.attachment-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; padding-bottom: .7rem; border-bottom: 1px solid var(--color-border); }
-.attachment-list a { color: var(--color-primary-dark); font-weight: 700; overflow-wrap: anywhere; }
+.attachment-list { display: grid; gap: 1rem; }
+.attachment-item { display: grid; gap: .75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--color-border); }
+.attachment-item:last-child { padding-bottom: 0; border-bottom: 0; }
+.attachment-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; }
+.attachment-heading strong, .attachment-heading span { display: block; overflow-wrap: anywhere; }
+.attachment-heading span { margin-top: .2rem; color: var(--color-muted-foreground); font-size: .875rem; }
+.attachment-preview { width: 100%; margin: 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: .7rem; background: var(--color-muted); }
+.attachment-preview--image img { display: block; width: 100%; max-height: 34rem; object-fit: contain; }
+.attachment-preview--video video { display: block; width: 100%; max-height: 34rem; background: #0f172a; }
+.attachment-preview--pdf { display: block; min-height: 30rem; border: 0; }
+.attachment-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.attachment-action { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .55rem .85rem; border: 1px solid var(--color-primary); border-radius: .55rem; background: transparent; color: var(--color-primary-dark); cursor: pointer; font: inherit; font-weight: 700; text-decoration: none; transition: background-color 180ms ease, transform 180ms ease; }
+.attachment-action:hover { background: #f0fdfa; transform: translateY(-1px); }
 .history-list { display: grid; gap: 1rem; }
 .history-list li { position: relative; padding-left: 1rem; border-left: 2px solid var(--color-border); }
 .history-list p { margin-bottom: .25rem; }
@@ -271,6 +281,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus
   .report-row { grid-template-columns: 1fr auto; }
   .report-reference { grid-column: 1 / -1; }
   .report-meta { grid-column: 1 / -1; }
+  .attachment-preview--pdf { min-height: 22rem; }
+  .attachment-actions > * { flex: 1 1 5.5rem; }
 }
 
 @media (prefers-color-scheme: dark) {
