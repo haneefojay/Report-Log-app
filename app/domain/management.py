@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime
+from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.domain.reports import (
     InternalRole,
@@ -14,6 +16,8 @@ from app.domain.reports import (
     StoredReport,
 )
 
+_EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
 
 class InternalUser(BaseModel):
     id: UUID
@@ -22,6 +26,53 @@ class InternalUser(BaseModel):
     role: InternalRole
     active: bool
     created_at: datetime
+
+
+class AccessSubjectType(StrEnum):
+    INTERNAL = "internal"
+    TESTER = "tester"
+
+
+class AccessDirectoryEntry(BaseModel):
+    id: UUID
+    email: str = Field(min_length=3, max_length=254)
+    display_name: str | None = Field(default=None, max_length=160)
+    subject_type: AccessSubjectType
+    internal_role: InternalRole | None = None
+    active: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class AccessDirectoryCommand(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    email: str = Field(min_length=3, max_length=254)
+    display_name: str | None = Field(default=None, max_length=160)
+    subject_type: AccessSubjectType
+    internal_role: InternalRole | None = None
+
+    @field_validator("email")
+    @classmethod
+    def email_must_be_valid(cls, value: str) -> str:
+        normalised = value.strip().lower()
+        if not _EMAIL_PATTERN.fullmatch(normalised):
+            raise ValueError("Enter a valid email address.")
+        return normalised
+
+    @model_validator(mode="after")
+    def role_matches_subject_type(self) -> AccessDirectoryCommand:
+        if (
+            self.subject_type is AccessSubjectType.INTERNAL
+            and self.internal_role is None
+        ):
+            raise ValueError("Choose Viewer or Manager for an internal team member.")
+        if (
+            self.subject_type is AccessSubjectType.TESTER
+            and self.internal_role is not None
+        ):
+            raise ValueError("Tester records cannot have an internal access role.")
+        return self
 
 
 class ReportSummary(BaseModel):

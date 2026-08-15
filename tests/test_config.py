@@ -31,15 +31,13 @@ def test_allowed_hosts_accept_comma_separated_environment_value(tmp_path) -> Non
     assert EnvSettings().app_allowed_hosts == ("localhost", "127.0.0.1")
 
 
-def test_production_rejects_manager_email_outside_allowlist() -> None:
-    with pytest.raises(ValidationError, match="APP_INITIAL_MANAGER_EMAILS"):
+def test_production_requires_a_bootstrap_administrator() -> None:
+    with pytest.raises(ValidationError, match="APP_ADMINISTRATOR_EMAIL"):
         Settings(
             _env_file=None,
             app_environment="production",
             app_session_secret=SecretStr("a" * 32),
             app_public_url="https://feedback.example.com",
-            app_management_email_allowlist=("viewer@example.com",),
-            app_initial_manager_emails=("manager@example.com",),
             supabase_url="https://project.supabase.co",
             supabase_service_role_key=SecretStr("sb_secret_test"),
         )

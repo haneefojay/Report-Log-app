@@ -4,6 +4,8 @@ from typing import Any, Protocol
 from uuid import UUID
 
 from app.domain.management import (
+    AccessDirectoryCommand,
+    AccessDirectoryEntry,
     InternalUser,
     ReportActionCommand,
     ReportDetail,
@@ -19,6 +21,24 @@ class ManagementRepository(Protocol):
     def sync_internal_user(
         self, *, user_id: UUID, email: str, display_name: str, role: InternalRole
     ) -> InternalUser: ...
+
+    def is_internal_email_allowed(self, email: str) -> bool: ...
+
+    def get_internal_access_entry(self, email: str) -> AccessDirectoryEntry | None: ...
+
+    def list_access_directory(self) -> list[AccessDirectoryEntry]: ...
+
+    def save_access_entry(
+        self,
+        *,
+        entry_id: UUID | None,
+        command: AccessDirectoryCommand,
+        actor_user_id: UUID,
+    ) -> AccessDirectoryEntry: ...
+
+    def deactivate_access_entry(
+        self, *, entry_id: UUID, actor_user_id: UUID
+    ) -> AccessDirectoryEntry: ...
 
     def list_reports(
         self,
@@ -53,6 +73,33 @@ class ManagementService:
     ) -> InternalUser:
         return self._repository.sync_internal_user(
             user_id=user_id, email=email, display_name=display_name, role=role
+        )
+
+    def is_internal_email_allowed(self, email: str) -> bool:
+        return self._repository.is_internal_email_allowed(email)
+
+    def get_internal_access_entry(self, email: str) -> AccessDirectoryEntry | None:
+        return self._repository.get_internal_access_entry(email)
+
+    def list_access_directory(self) -> list[AccessDirectoryEntry]:
+        return self._repository.list_access_directory()
+
+    def save_access_entry(
+        self,
+        *,
+        entry_id: UUID | None,
+        command: AccessDirectoryCommand,
+        actor: InternalUser,
+    ) -> AccessDirectoryEntry:
+        return self._repository.save_access_entry(
+            entry_id=entry_id, command=command, actor_user_id=actor.id
+        )
+
+    def deactivate_access_entry(
+        self, *, entry_id: UUID, actor: InternalUser
+    ) -> AccessDirectoryEntry:
+        return self._repository.deactivate_access_entry(
+            entry_id=entry_id, actor_user_id=actor.id
         )
 
     def list_reports(
@@ -122,6 +169,66 @@ class SupabaseManagementRepository:
             .data
         )
         return InternalUser.model_validate(_single_result(data))
+
+    def is_internal_email_allowed(self, email: str) -> bool:
+        data = (
+            self._client.rpc("manage_is_internal_email_allowed", {"p_email": email})
+            .execute()
+            .data
+        )
+        return bool(data)
+
+    def get_internal_access_entry(self, email: str) -> AccessDirectoryEntry | None:
+        data = (
+            self._client.rpc("manage_get_internal_access_entry", {"p_email": email})
+            .execute()
+            .data
+        )
+        row = _optional_single_result(data)
+        return AccessDirectoryEntry.model_validate(row) if row else None
+
+    def list_access_directory(self) -> list[AccessDirectoryEntry]:
+        data = self._client.rpc("manage_list_access_directory").execute().data
+        return [AccessDirectoryEntry.model_validate(item) for item in data or []]
+
+    def save_access_entry(
+        self,
+        *,
+        entry_id: UUID | None,
+        command: AccessDirectoryCommand,
+        actor_user_id: UUID,
+    ) -> AccessDirectoryEntry:
+        data = (
+            self._client.rpc(
+                "manage_save_access_directory_entry",
+                {
+                    "p_entry_id": str(entry_id) if entry_id else None,
+                    "p_email": command.email.lower(),
+                    "p_display_name": command.display_name,
+                    "p_subject_type": command.subject_type.value,
+                    "p_internal_role": (
+                        command.internal_role.value if command.internal_role else None
+                    ),
+                    "p_actor_user_id": str(actor_user_id),
+                },
+            )
+            .execute()
+            .data
+        )
+        return AccessDirectoryEntry.model_validate(_single_result(data))
+
+    def deactivate_access_entry(
+        self, *, entry_id: UUID, actor_user_id: UUID
+    ) -> AccessDirectoryEntry:
+        data = (
+            self._client.rpc(
+                "manage_deactivate_access_directory_entry",
+                {"p_entry_id": str(entry_id), "p_actor_user_id": str(actor_user_id)},
+            )
+            .execute()
+            .data
+        )
+        return AccessDirectoryEntry.model_validate(_single_result(data))
 
     def list_reports(
         self,

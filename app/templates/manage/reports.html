@@ -7,6 +7,7 @@
     <div class="manage-header__content">
       <a class="brand" href="{{ url_for('manage_reports') }}">Report Log<span>Workspace</span></a>
       <div class="account-actions">
+        {% if is_administrator %}<a class="manage-nav-link" href="{{ url_for('manage_access_directory') }}">Access directory</a>{% endif %}
         {% include "components/theme_toggle.html" %}
         <span class="account-name">{{ current_user.display_name }}</span>
         <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-button" type="submit">Sign out</button></form>

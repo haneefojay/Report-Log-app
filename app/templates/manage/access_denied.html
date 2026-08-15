@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Access directory unavailable{% endblock %}
+{% block header %}
+  <header class="manage-header"><div class="manage-header__content"><a class="brand" href="{{ url_for('manage_reports') }}">Report Log<span>Workspace</span></a><div class="account-actions">{% include "components/theme_toggle.html" %}<form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ request.session.get('csrf_token', '') }}"><button class="text-button" type="submit">Sign out</button></form></div></div></header>
+{% endblock %}
+{% block content %}<section class="report-card auth-card"><div class="eyebrow">Access restricted</div><h1>Access directory unavailable</h1><p class="lead">Only the configured administrator can manage internal and tester email records.</p><a class="secondary-link" href="{{ url_for('manage_reports') }}">Back to report queue</a></section>{% endblock %}

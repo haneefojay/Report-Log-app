@@ -9,7 +9,12 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from app.core.security import csrf_token_is_valid, ensure_csrf_token
-from app.domain.management import InternalUser, ReportActionCommand
+from app.domain.management import (
+    AccessDirectoryCommand,
+    AccessSubjectType,
+    InternalUser,
+    ReportActionCommand,
+)
 from app.domain.reports import InternalRole, ReportStatus, ReportType, StoredAttachment
 from app.services.attachments import AttachmentStorage, AttachmentStorageError
 from app.services.management import ManagementService
@@ -196,6 +201,7 @@ def manage_reports(
             "statuses": list(ReportStatus),
             "report_types": list(ReportType),
             "csrf_token": ensure_csrf_token(request),
+            "is_administrator": _is_administrator(request, current_user),
         },
     )
 
@@ -238,8 +244,113 @@ def manage_report_detail(
                 for attachment in detail.attachments
                 if (preview_kind := _preview_kind(attachment.mime_type))
             },
+            "is_administrator": _is_administrator(request, current_user),
         },
     )
+
+
+@router.get("/access", response_class=HTMLResponse, response_model=None)
+def manage_access_directory(
+    request: Request,
+    error: Annotated[str | None, Query(max_length=500)] = None,
+    notice: Annotated[str | None, Query(max_length=200)] = None,
+) -> HTMLResponse | RedirectResponse:
+    current_user = _require_current_user_or_redirect(request)
+    if isinstance(current_user, RedirectResponse):
+        return current_user
+    if not _is_administrator(request, current_user):
+        return _access_denied_response(request, current_user)
+    management_service = _management_service_or_error(request)
+    if management_service is None:
+        return _login_response(
+            request, status_code=503, error="Internal access is unavailable."
+        )
+    entries = management_service.list_access_directory()
+    return templates.TemplateResponse(
+        request=request,
+        name="manage/access_directory.html",
+        context={
+            "current_user": current_user,
+            "is_administrator": True,
+            "entries": entries,
+            "subject_types": list(AccessSubjectType),
+            "internal_roles": list(InternalRole),
+            "error": error,
+            "notice": notice,
+            "csrf_token": ensure_csrf_token(request),
+        },
+    )
+
+
+@router.post("/access", response_class=HTMLResponse, response_model=None)
+def create_access_directory_entry(
+    request: Request,
+    email: Annotated[str, Form(max_length=254)],
+    display_name: Annotated[str | None, Form(max_length=160)] = None,
+    subject_type: Annotated[str, Form(max_length=16)] = "tester",
+    internal_role: Annotated[str | None, Form(max_length=16)] = None,
+    csrf_token: Annotated[str | None, Form(max_length=200)] = None,
+) -> RedirectResponse | HTMLResponse:
+    return _save_access_directory_entry(
+        request,
+        entry_id=None,
+        email=email,
+        display_name=display_name,
+        subject_type=subject_type,
+        internal_role=internal_role,
+        csrf_token=csrf_token,
+    )
+
+
+@router.post("/access/{entry_id}", response_class=HTMLResponse, response_model=None)
+def update_access_directory_entry(
+    request: Request,
+    entry_id: UUID,
+    email: Annotated[str, Form(max_length=254)],
+    display_name: Annotated[str | None, Form(max_length=160)] = None,
+    subject_type: Annotated[str, Form(max_length=16)] = "tester",
+    internal_role: Annotated[str | None, Form(max_length=16)] = None,
+    csrf_token: Annotated[str | None, Form(max_length=200)] = None,
+) -> RedirectResponse | HTMLResponse:
+    return _save_access_directory_entry(
+        request,
+        entry_id=entry_id,
+        email=email,
+        display_name=display_name,
+        subject_type=subject_type,
+        internal_role=internal_role,
+        csrf_token=csrf_token,
+    )
+
+
+@router.post(
+    "/access/{entry_id}/remove", response_class=HTMLResponse, response_model=None
+)
+def deactivate_access_directory_entry(
+    request: Request,
+    entry_id: UUID,
+    csrf_token: Annotated[str | None, Form(max_length=200)] = None,
+) -> RedirectResponse | HTMLResponse:
+    current_user = _require_current_user_or_redirect(request)
+    if isinstance(current_user, RedirectResponse):
+        return current_user
+    if not _is_administrator(request, current_user):
+        return _access_denied_response(request, current_user)
+    if not csrf_token_is_valid(request, csrf_token):
+        return _access_redirect(
+            "Your session expired. Reload the directory and try again."
+        )
+    management_service = _management_service_or_error(request)
+    if management_service is None:
+        return _access_redirect("Internal access is unavailable.")
+    try:
+        management_service.deactivate_access_entry(
+            entry_id=entry_id, actor=current_user
+        )
+    except Exception:
+        logger.exception("Unable to deactivate access directory entry.")
+        return _access_redirect("We could not remove this record. Please try again.")
+    return _access_redirect(notice="Record removed from the active directory.")
 
 
 @router.post("/reports/{reference}/actions", response_class=HTMLResponse)
@@ -483,6 +594,82 @@ def _detail_redirect(reference: str, error: str) -> RedirectResponse:
 
     query = urlencode({"action_error": error})
     return RedirectResponse(url=f"/manage/reports/{reference}?{query}", status_code=303)
+
+
+def _save_access_directory_entry(
+    request: Request,
+    *,
+    entry_id: UUID | None,
+    email: str,
+    display_name: str | None,
+    subject_type: str,
+    internal_role: str | None,
+    csrf_token: str | None,
+) -> RedirectResponse | HTMLResponse:
+    current_user = _require_current_user_or_redirect(request)
+    if isinstance(current_user, RedirectResponse):
+        return current_user
+    if not _is_administrator(request, current_user):
+        return _access_denied_response(request, current_user)
+    if not csrf_token_is_valid(request, csrf_token):
+        return _access_redirect(
+            "Your session expired. Reload the directory and try again."
+        )
+    management_service = _management_service_or_error(request)
+    if management_service is None:
+        return _access_redirect("Internal access is unavailable.")
+    try:
+        command = AccessDirectoryCommand(
+            email=email,
+            display_name=display_name or None,
+            subject_type=subject_type,
+            internal_role=internal_role or None,
+        )
+        management_service.save_access_entry(
+            entry_id=entry_id, command=command, actor=current_user
+        )
+    except (ValidationError, ValueError) as error:
+        return _access_redirect(str(error))
+    except Exception:
+        logger.exception("Unable to save access directory entry.")
+        return _access_redirect("We could not save this record. Please try again.")
+    message = "Record updated." if entry_id else "Record added."
+    return _access_redirect(notice=message)
+
+
+def _is_administrator(request: Request, current_user: InternalUser) -> bool:
+    configured_email = request.app.state.settings.app_administrator_email
+    return (
+        bool(configured_email)
+        and current_user.email.lower() == configured_email.lower()
+    )
+
+
+def _access_denied_response(
+    request: Request, current_user: InternalUser
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request,
+        name="manage/access_denied.html",
+        context={"current_user": current_user, "is_administrator": False},
+        status_code=403,
+    )
+
+
+def _access_redirect(
+    error: str | None = None, *, notice: str | None = None
+) -> RedirectResponse:
+    from urllib.parse import urlencode
+
+    query = urlencode(
+        {
+            key: value
+            for key, value in {"error": error, "notice": notice}.items()
+            if value
+        }
+    )
+    suffix = f"?{query}" if query else ""
+    return RedirectResponse(url=f"/manage/access{suffix}", status_code=303)
 
 
 def _client_address(request: Request) -> str:

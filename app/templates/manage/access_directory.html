@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Access directory{% endblock %}
+
+{% block header %}
+  <header class="manage-header">
+    <div class="manage-header__content">
+      <a class="brand" href="{{ url_for('manage_reports') }}">Report Log<span>Workspace</span></a>
+      <div class="account-actions">
+        <a class="manage-nav-link" href="{{ url_for('manage_reports') }}">Report queue</a>
+        {% include "components/theme_toggle.html" %}
+        <span class="account-name">{{ current_user.display_name }}</span>
+        <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-button" type="submit">Sign out</button></form>
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <section class="manage-page access-page" aria-labelledby="access-title">
+    <div class="manage-intro">
+      <div>
+        <div class="eyebrow">Administrator only</div>
+        <h1 id="access-title">Access directory</h1>
+        <p class="lead">Control internal sign-in access and keep a private tester roster. Removing an internal record revokes its access immediately.</p>
+      </div>
+    </div>
+
+    {% if error %}<div class="error-summary" role="alert" tabindex="-1"><h2>We could not save that record</h2><p>{{ error }}</p></div>{% endif %}
+    {% if notice %}<div class="notice notice-success" role="status"><p>{{ notice }}</p></div>{% endif %}
+
+    <section class="access-create-panel" aria-labelledby="add-access-title">
+      <h2 id="add-access-title">Add a person</h2>
+      <form class="access-form" method="post" action="{{ url_for('create_access_directory_entry') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div><label for="new-email">Email address</label><input id="new-email" name="email" type="email" autocomplete="email" required maxlength="254"></div>
+        <div><label for="new-name">Name <span class="optional">Optional</span></label><input id="new-name" name="display_name" type="text" autocomplete="name" maxlength="160"></div>
+        <div><label for="new-subject-type">Record type</label><select id="new-subject-type" name="subject_type"><option value="tester">Tester roster</option><option value="internal">Internal team</option></select></div>
+        <div><label for="new-internal-role">Internal role</label><select id="new-internal-role" name="internal_role"><option value="">Not applicable</option>{% for role in internal_roles %}<option value="{{ role.value }}">{{ role|humanize }}</option>{% endfor %}</select><p class="helper">Required for internal team members only.</p></div>
+        <button class="filter-button" type="submit">Add person</button>
+      </form>
+    </section>
+
+    <section class="access-list-section" aria-labelledby="directory-list-title">
+      <div class="list-heading"><h2 id="directory-list-title">Directory</h2><p class="muted-copy">{{ entries|length }} total records</p></div>
+      {% if entries %}
+        <div class="access-list">
+          {% for entry in entries %}
+            <details class="access-entry"{% if not entry.active %} data-inactive="true"{% endif %}>
+              <summary>
+                <span class="access-entry__identity"><strong>{{ entry.display_name or entry.email }}</strong><span>{{ entry.email }}</span></span>
+                <span class="access-entry__meta"><span class="status-badge access-kind-{{ entry.subject_type.value }}">{{ entry.subject_type|humanize }}</span>{% if entry.subject_type.value == 'internal' %}<span class="status-badge access-role">{{ entry.internal_role|humanize }}</span>{% endif %}{% if not entry.active %}<span class="status-badge access-inactive">Removed</span>{% endif %}</span>
+              </summary>
+              <div class="access-entry__editor">
+                <form class="access-form access-form--edit" method="post" action="{{ url_for('update_access_directory_entry', entry_id=entry.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <div><label for="email-{{ entry.id }}">Email address</label><input id="email-{{ entry.id }}" name="email" type="email" autocomplete="email" required maxlength="254" value="{{ entry.email }}"></div>
+                  <div><label for="name-{{ entry.id }}">Name <span class="optional">Optional</span></label><input id="name-{{ entry.id }}" name="display_name" type="text" autocomplete="name" maxlength="160" value="{{ entry.display_name or '' }}"></div>
+                  <div><label for="type-{{ entry.id }}">Record type</label><select id="type-{{ entry.id }}" name="subject_type"><option value="tester" {% if entry.subject_type.value == 'tester' %}selected{% endif %}>Tester roster</option><option value="internal" {% if entry.subject_type.value == 'internal' %}selected{% endif %}>Internal team</option></select></div>
+                  <div><label for="role-{{ entry.id }}">Internal role</label><select id="role-{{ entry.id }}" name="internal_role"><option value="">Not applicable</option>{% for role in internal_roles %}<option value="{{ role.value }}" {% if entry.internal_role == role %}selected{% endif %}>{{ role|humanize }}</option>{% endfor %}</select></div>
+                  <button class="secondary-link" type="submit">Save changes</button>
+                </form>
+                {% if entry.active %}<form method="post" action="{{ url_for('deactivate_access_directory_entry', entry_id=entry.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="danger-button" type="submit">Remove from active directory</button></form>{% endif %}
+              </div>
+            </details>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state"><h2>No directory records yet</h2><p>Add an internal team member or tester above.</p></div>
+      {% endif %}
+    </section>
+  </section>
+{% endblock %}

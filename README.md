@@ -50,7 +50,7 @@ Never expose `SUPABASE_SERVICE_ROLE_KEY` to a browser, commit it to the reposito
 
 ## Enabling the internal workspace
 
-1. Apply `supabase/migrations/20260815100000_add_management_rpcs.sql` after the existing migrations. It adds server-only management functions and grants them only to `service_role`.
+1. Apply `supabase/migrations/20260815100000_add_management_rpcs.sql`, then `supabase/migrations/20260815160000_add_secure_access_directory.sql`. They add server-only management and access-directory functions, granted only to `service_role`.
 2. In Supabase **Authentication → URL Configuration**, add this exact redirect URL for each environment:
 
    ```text
@@ -58,16 +58,16 @@ Never expose `SUPABASE_SERVICE_ROLE_KEY` to a browser, commit it to the reposito
    ```
 
    Use the deployed HTTPS equivalent in production.
-3. Add the following to `.env`, using real, lower-case internal email addresses:
+3. Add the following to `.env`, using the real, lower-case email address of the single administrator:
 
    ```env
    APP_PUBLIC_URL=http://127.0.0.1:8000
-   APP_MANAGEMENT_EMAIL_ALLOWLIST=manager@example.com,viewer@example.com
-   APP_INITIAL_MANAGER_EMAILS=manager@example.com
+   APP_ADMINISTRATOR_EMAIL=admin@example.com
    ```
 
-   The allowlist controls who receives a management sign-in link. On a first successful login, the email in `APP_INITIAL_MANAGER_EMAILS` is created as a manager; other allowlisted users are created as viewers. Existing roles remain stored in `internal_users`.
-4. Restart the server, visit `http://127.0.0.1:8000/manage/login`, and sign in using the initial manager email. Confirm the user record with:
+   The administrator email is the only value that remains in the environment. It can sign in as a manager and is the only account permitted to manage the directory. Remove the legacy `APP_MANAGEMENT_EMAIL_ALLOWLIST` and `APP_INITIAL_MANAGER_EMAILS` values once the migration is live.
+4. Restart the server, visit `http://127.0.0.1:8000/manage/login`, and sign in using the administrator email. Open **Access directory** to add internal reviewers and tester roster records. Internal records control magic-link eligibility and can be Viewer or Manager; tester records are private roster data and do not add a login requirement to the public report form.
+5. Confirm the user record with:
 
    ```sql
    select email, role, active, created_at

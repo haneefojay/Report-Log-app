@@ -134,8 +134,7 @@ def _configure_management_services(app: FastAPI) -> None:
     app.state.management_auth_service = ManagementAuthenticationService(
         client,
         management_service,
-        allowed_emails=settings.app_management_email_allowlist,
-        initial_manager_emails=settings.app_initial_manager_emails,
+        administrator_email=settings.app_administrator_email or "",
         public_url=str(settings.app_public_url),
     )
 

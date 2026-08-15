@@ -25,8 +25,7 @@ class Settings(BaseSettings):
         "127.0.0.1",
     )
     app_public_url: AnyHttpUrl = "http://127.0.0.1:8000"
-    app_management_email_allowlist: Annotated[tuple[str, ...], NoDecode] = ()
-    app_initial_manager_emails: Annotated[tuple[str, ...], NoDecode] = ()
+    app_administrator_email: str | None = None
 
     supabase_url: AnyHttpUrl | None = None
     supabase_service_role_key: SecretStr | None = None
@@ -41,8 +40,6 @@ class Settings(BaseSettings):
 
     @field_validator(
         "app_allowed_hosts",
-        "app_management_email_allowlist",
-        "app_initial_manager_emails",
         mode="before",
     )
     @classmethod
@@ -73,8 +70,8 @@ class Settings(BaseSettings):
             missing.append("SUPABASE_URL")
         if self.supabase_service_role_key is None:
             missing.append("SUPABASE_SERVICE_ROLE_KEY")
-        if not self.app_management_email_allowlist:
-            missing.append("APP_MANAGEMENT_EMAIL_ALLOWLIST")
+        if not self.app_administrator_email:
+            missing.append("APP_ADMINISTRATOR_EMAIL")
         if missing:
             joined = ", ".join(missing)
             raise ValueError(f"Production configuration is missing: {joined}.")
@@ -82,13 +79,6 @@ class Settings(BaseSettings):
             raise ValueError("APP_SESSION_SECRET must be at least 32 characters.")
         if self.app_public_url.scheme != "https":
             raise ValueError("APP_PUBLIC_URL must use HTTPS in production.")
-        allowlist = {item.lower() for item in self.app_management_email_allowlist}
-        managers = {item.lower() for item in self.app_initial_manager_emails}
-        if not managers.issubset(allowlist):
-            raise ValueError(
-                "APP_INITIAL_MANAGER_EMAILS must be contained in "
-                "APP_MANAGEMENT_EMAIL_ALLOWLIST."
-            )
         return self
 
     @property
@@ -99,9 +89,7 @@ class Settings(BaseSettings):
 
     @property
     def management_is_configured(self) -> bool:
-        return self.has_supabase_configuration and bool(
-            self.app_management_email_allowlist
-        )
+        return self.has_supabase_configuration and bool(self.app_administrator_email)
 
 
 @lru_cache

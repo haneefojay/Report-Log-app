@@ -32,21 +32,17 @@ class ManagementAuthenticationService:
         client: Client,
         management_service: ManagementService,
         *,
-        allowed_emails: tuple[str, ...],
-        initial_manager_emails: tuple[str, ...],
+        administrator_email: str,
         public_url: str,
     ) -> None:
         self._client = client
         self._management_service = management_service
-        self._allowed_emails = {normalise_email(item) for item in allowed_emails}
-        self._initial_manager_emails = {
-            normalise_email(item) for item in initial_manager_emails
-        }
+        self._administrator_email = normalise_email(administrator_email)
         self._public_url = public_url.rstrip("/")
 
     def request_magic_link(self, email: str) -> bool:
         normalised_email = normalise_email(email)
-        if normalised_email not in self._allowed_emails:
+        if not self._is_email_allowed(normalised_email):
             return False
 
         self._client.auth.sign_in_with_otp(
@@ -100,7 +96,8 @@ class ManagementAuthenticationService:
                 "Your authenticated account does not have an email."
             )
         email = normalise_email(email_value)
-        if email not in self._allowed_emails:
+        access_entry = self._management_service.get_internal_access_entry(email)
+        if email != self._administrator_email and access_entry is None:
             raise ManagementAuthenticationError(
                 "This account is not authorised for the management area."
             )
@@ -110,14 +107,24 @@ class ManagementAuthenticationService:
         display_name = _display_name(metadata, email)
         role = (
             InternalRole.MANAGER
-            if email in self._initial_manager_emails
-            else InternalRole.VIEWER
+            if email == self._administrator_email
+            else access_entry.internal_role
         )
+        if role is None:
+            raise ManagementAuthenticationError(
+                "This account is not authorised for the management area."
+            )
         return self._management_service.sync_internal_user(
             user_id=user_id,
             email=email,
             display_name=display_name,
             role=role,
+        )
+
+    def _is_email_allowed(self, email: str) -> bool:
+        return (
+            email == self._administrator_email
+            or self._management_service.is_internal_email_allowed(email)
         )
 
 
