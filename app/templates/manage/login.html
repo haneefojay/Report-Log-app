@@ -20,13 +20,23 @@
       </div>
     {% endif %}
 
-    <form method="post" action="{{ url_for('request_login_link') }}" novalidate>
+    <form class="login-form" method="post" action="{{ url_for('request_login_link') }}" novalidate>
       <div class="field-group">
         <label for="email">Work email address</label>
         <p id="email-help" class="helper">Use an email address that the team has approved for internal review access.</p>
         <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="{{ email }}" aria-describedby="email-help">
       </div>
-      <button class="submit-button" type="submit">Send sign-in link</button>
+      <button class="submit-button" type="submit"><span class="button-label">Send sign-in link</span><span class="button-loading" aria-hidden="true">Sending…</span></button>
     </form>
   </section>
+  <script nonce="{{ request.state.csp_nonce }}">
+    (() => {
+      const form = document.querySelector('.login-form');
+      const button = form?.querySelector('.submit-button');
+      form?.addEventListener('submit', () => {
+        form.classList.add('is-submitting');
+        if (button) button.disabled = true;
+      });
+    })();
+  </script>
 {% endblock %}

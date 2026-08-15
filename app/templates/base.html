@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en">
+{% set requested_theme = request.query_params.get('theme', '') %}
+<html lang="en"{% if requested_theme in ['light', 'dark'] %} data-theme="{{ requested_theme }}"{% endif %}>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,9 +8,53 @@
     <title>{% block title %}Feedback &amp; Issue Tracker{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
   </head>
-  <body>
+  <body class="app-body">
     <a class="skip-link" href="#main-content">Skip to main content</a>
-    {% block header %}{% endblock %}
+    {% block header %}
+      <header class="public-header">
+        <div class="public-header__content">
+          <a class="public-brand" href="{{ url_for('show_report_form') }}">Report Log <span>Closed testing</span></a>
+          <div class="header-actions">
+            <a class="public-header__link" href="{{ url_for('show_report_help') }}">How it works</a>
+            {% include "components/theme_toggle.html" %}
+          </div>
+        </div>
+      </header>
+    {% endblock %}
     <main id="main-content" class="page-shell">{% block content %}{% endblock %}</main>
+    <script nonce="{{ request.state.csp_nonce }}">
+      (() => {
+        const root = document.documentElement;
+        const requestedTheme = new URLSearchParams(window.location.search).get('theme');
+        let savedTheme = null;
+        try { savedTheme = window.localStorage.getItem('report-log-theme'); } catch (_) { /* Storage may be unavailable. */ }
+        const preferredTheme = requestedTheme === 'light' || requestedTheme === 'dark'
+          ? requestedTheme
+          : savedTheme;
+        if (preferredTheme === 'light' || preferredTheme === 'dark') root.dataset.theme = preferredTheme;
+
+        const updateToggle = (button) => {
+          const isDark = root.dataset.theme
+            ? root.dataset.theme === 'dark'
+            : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          button.setAttribute('aria-pressed', String(isDark));
+          button.setAttribute('aria-label', isDark ? 'Use light theme' : 'Use dark theme');
+          button.querySelector('span').textContent = isDark ? 'Light theme' : 'Dark theme';
+        };
+
+        for (const button of document.querySelectorAll('[data-theme-toggle]')) {
+          updateToggle(button);
+          button.addEventListener('click', () => {
+            const isDark = root.dataset.theme
+              ? root.dataset.theme === 'dark'
+              : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const nextTheme = isDark ? 'light' : 'dark';
+            root.dataset.theme = nextTheme;
+            try { window.localStorage.setItem('report-log-theme', nextTheme); } catch (_) { /* Theme still applies for this visit. */ }
+            updateToggle(button);
+          });
+        }
+      })();
+    </script>
   </body>
 </html>

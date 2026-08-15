@@ -3,7 +3,7 @@
 {% block title %}Tell us what you found{% endblock %}
 
 {% block content %}
-  <section class="report-card" aria-labelledby="report-title">
+  <section class="report-card report-card--form" aria-labelledby="report-title">
     <div class="eyebrow">Closed testing feedback</div>
     <h1 id="report-title">Tell us what you found.</h1>
     <p class="lead">Something did not work as expected? Have an idea or a concern? Send it here and the team will review it.</p>
@@ -52,7 +52,10 @@
       <div class="field-group">
         <label for="attachments">Add a screenshot or video <span class="optional">Optional</span></label>
         <p id="attachments-help" class="helper">Up to {{ max_attachments }} images, videos, or PDFs. {{ max_attachment_megabytes }} MB each; {{ max_total_megabytes }} MB in total.</p>
-        <input id="attachments" name="attachments" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.pdf,image/jpeg,image/png,image/webp,video/mp4,video/quicktime,application/pdf" aria-describedby="attachments-help{% if errors.attachments %} attachments-error{% endif %}" aria-invalid="{{ 'true' if errors.attachments else 'false' }}">
+        <div class="attachment-dropzone" data-attachment-dropzone>
+          <input id="attachments" name="attachments" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.pdf,image/jpeg,image/png,image/webp,video/mp4,video/quicktime,application/pdf" aria-describedby="attachments-help attachment-selection{% if errors.attachments %} attachments-error{% endif %}" aria-invalid="{{ 'true' if errors.attachments else 'false' }}">
+          <p id="attachment-selection" class="attachment-selection" role="status" aria-live="polite">Choose files, or drag them here from a computer.</p>
+        </div>
         {% if errors.attachments %}
           <p class="field-error" id="attachments-error">{{ errors.attachments }} Choose the files again, then resend your report.</p>
         {% endif %}
@@ -94,6 +97,9 @@
       const height = document.getElementById('viewport_height');
       const errorSummary = document.querySelector('.error-summary');
       const submitButton = form.querySelector('.submit-button');
+      const attachmentInput = document.getElementById('attachments');
+      const attachmentZone = document.querySelector('[data-attachment-dropzone]');
+      const attachmentSelection = document.getElementById('attachment-selection');
       const setViewport = () => {
         width.value = window.innerWidth || '';
         height.value = window.innerHeight || '';
@@ -104,6 +110,36 @@
         form.classList.add('is-submitting');
         submitButton.disabled = true;
       });
+      const describeAttachments = () => {
+        const files = Array.from(attachmentInput.files || []);
+        if (!files.length) {
+          attachmentSelection.textContent = 'Choose files, or drag them here from a computer.';
+          return;
+        }
+        attachmentSelection.textContent = files.length === 1
+          ? `Selected: ${files[0].name}`
+          : `${files.length} files selected.`;
+      };
+      attachmentInput.addEventListener('change', describeAttachments);
+      if (attachmentZone) {
+        for (const eventName of ['dragenter', 'dragover']) {
+          attachmentZone.addEventListener(eventName, (event) => {
+            event.preventDefault();
+            attachmentZone.classList.add('is-dragging');
+          });
+        }
+        for (const eventName of ['dragleave', 'drop']) {
+          attachmentZone.addEventListener(eventName, (event) => {
+            event.preventDefault();
+            attachmentZone.classList.remove('is-dragging');
+          });
+        }
+        attachmentZone.addEventListener('drop', (event) => {
+          if (!event.dataTransfer?.files?.length) return;
+          attachmentInput.files = event.dataTransfer.files;
+          describeAttachments();
+        });
+      }
       if (errorSummary) errorSummary.focus();
     })();
   </script>

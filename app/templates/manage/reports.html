@@ -5,8 +5,9 @@
 {% block header %}
   <header class="manage-header">
     <div class="manage-header__content">
-      <a class="brand" href="{{ url_for('manage_reports') }}">Feedback tracker<span>Internal</span></a>
+      <a class="brand" href="{{ url_for('manage_reports') }}">Report Log<span>Workspace</span></a>
       <div class="account-actions">
+        {% include "components/theme_toggle.html" %}
         <span class="account-name">{{ current_user.display_name }}</span>
         <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-button" type="submit">Sign out</button></form>
       </div>
@@ -55,7 +56,7 @@
             {% for report_type in report_types %}<option value="{{ report_type.value }}" {% if selected_type == report_type.value %}selected{% endif %}>{{ report_type|humanize }}</option>{% endfor %}
           </select>
         </div>
-        <button class="filter-button" type="submit">Apply filters</button>
+        <button class="filter-button" type="submit"><span class="button-label">Apply filters</span><span class="button-loading" aria-hidden="true">Applying…</span></button>
       </form>
     </section>
 
@@ -79,4 +80,14 @@
       {% endif %}
     </section>
   </section>
+  <script nonce="{{ request.state.csp_nonce }}">
+    (() => {
+      const form = document.querySelector('.filter-form');
+      const button = form?.querySelector('.filter-button');
+      form?.addEventListener('submit', () => {
+        form.classList.add('is-submitting');
+        if (button) button.disabled = true;
+      });
+    })();
+  </script>
 {% endblock %}
