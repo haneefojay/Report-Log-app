@@ -4,10 +4,12 @@
 
 {% block content %}
   <section class="report-card report-card--form" aria-labelledby="report-title">
-    <div class="eyebrow">Closed testing feedback</div>
-    <h1 id="report-title">Tell us what you found.</h1>
-    <p class="lead">Something did not work as expected? Have an idea or a concern? Send it here and the team will review it.</p>
-    <p class="time-note">This takes about a minute. Only your description is required.</p>
+    <div class="report-intro">
+      <div class="eyebrow">Closed testing feedback</div>
+      <h1 id="report-title">Tell us what you found.</h1>
+      <p class="lead">Something did not work as expected? Have an idea or a concern? Send it here and the team will review it.</p>
+      <p class="time-note">This takes about a minute. Only your description is required.</p>
+    </div>
 
     {% if errors %}
       <div class="error-summary" role="alert" tabindex="-1" aria-labelledby="error-summary-title">
@@ -26,8 +28,8 @@
       </div>
     {% endif %}
 
-    <form id="report-form" method="post" action="{{ url_for('submit_report') }}" enctype="multipart/form-data" novalidate>
-      <div class="field-group">
+    <form id="report-form" class="report-form" method="post" action="{{ url_for('submit_report') }}" enctype="multipart/form-data" novalidate>
+      <div class="field-group field-group--description">
         <label for="description">What happened? <span aria-hidden="true">*</span><span class="sr-only">Required</span></label>
         <p id="description-help" class="helper">Tell us what you experienced, what you expected, and where it happened.</p>
         <textarea id="description" name="description" rows="6" required aria-describedby="description-help{% if errors.description %} description-error{% endif %}" aria-invalid="{{ 'true' if errors.description else 'false' }}" placeholder="For example: I tapped Save on the profile screen, but nothing happened.">{{ form_values.description }}</textarea>
@@ -53,6 +55,7 @@
         <label for="attachments">Add a screenshot or video <span class="optional">Optional</span></label>
         <p id="attachments-help" class="helper">Up to {{ max_attachments }} images, videos, or PDFs. {{ max_attachment_megabytes }} MB each; {{ max_total_megabytes }} MB in total.</p>
         <div class="attachment-dropzone" data-attachment-dropzone>
+          <svg class="attachment-dropzone__icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15.5v2A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-2" /></svg>
           <input id="attachments" name="attachments" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.pdf,image/jpeg,image/png,image/webp,video/mp4,video/quicktime,application/pdf" aria-describedby="attachments-help attachment-selection{% if errors.attachments %} attachments-error{% endif %}" aria-invalid="{{ 'true' if errors.attachments else 'false' }}">
           <p id="attachment-selection" class="attachment-selection" role="status" aria-live="polite">Choose files, or drag them here from a computer.</p>
         </div>
@@ -85,8 +88,10 @@
       <input id="viewport_width" name="viewport_width" type="hidden">
       <input id="viewport_height" name="viewport_height" type="hidden">
 
-      <p class="privacy-note">We record the time of your report and basic browser/display details to help reproduce issues. Please do not include passwords, access codes, or private customer information. <a href="{{ url_for('show_report_help') }}">How reporting and privacy work</a>.</p>
-      <button class="submit-button" type="submit"><span class="button-label">Send report</span><span class="button-loading" aria-hidden="true">Sending…</span></button>
+      <div class="report-submit-area">
+        <p class="privacy-note">We record the time of your report and basic browser/display details to help reproduce issues. Please do not include passwords, access codes, or private customer information. <a href="{{ url_for('show_report_help') }}">How reporting and privacy work</a>.</p>
+        <button class="submit-button" type="submit"><span class="button-label">Send report</span><span class="button-loading" aria-hidden="true">Sending…</span></button>
+      </div>
     </form>
   </section>
 

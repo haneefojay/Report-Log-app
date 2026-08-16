@@ -4,18 +4,50 @@
 
 {% block content %}
   <section class="report-card confirmation-card" aria-labelledby="confirmation-title">
+    <div class="confirmation-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" focusable="false"><path d="m5 12 4 4L19 6" /></svg>
+    </div>
     <div class="eyebrow">Report received</div>
     <h1 id="confirmation-title">Thank you for letting us know.</h1>
     <p class="lead">Your feedback has been recorded for the team to review.</p>
     <div class="reference-panel" aria-label="Your report reference">
-      <svg class="receipt-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="m5 12 4 4L19 6" /></svg>
       <span>Your reference</span>
-      <strong>{{ reference }}</strong>
+      <div class="reference-panel__value">
+        <strong id="report-reference">{{ reference }}</strong>
+        <button class="reference-copy" type="button" data-copy-reference aria-label="Copy report reference">
+          <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><rect x="8" y="8" width="11" height="11" rx="1" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></svg>
+          <span class="sr-only">Copy report reference</span>
+        </button>
+      </div>
+      <p class="copy-status" data-copy-status role="status" aria-live="polite"></p>
     </div>
-    <p class="privacy-note">Keep this reference if the team needs to follow up. You can close this page now.</p>
-    <div class="inline-actions">
-      <a class="secondary-link" href="{{ url_for('show_report_form') }}">Send another report</a>
-      <a class="plain-link" href="{{ url_for('show_report_help') }}">Reporting and privacy information</a>
+    <p class="privacy-note confirmation-note">Keep this reference if the team needs to follow up. You can close this page now.</p>
+    <div class="inline-actions confirmation-actions">
+      <a class="submit-button" href="{{ url_for('show_report_form') }}">Send another report</a>
+      <a class="secondary-link" href="{{ url_for('show_report_help') }}">Reporting and privacy information</a>
     </div>
   </section>
+
+  <script nonce="{{ request.state.csp_nonce }}">
+    (() => {
+      const button = document.querySelector('[data-copy-reference]');
+      const reference = document.getElementById('report-reference');
+      const status = document.querySelector('[data-copy-status]');
+      if (!button || !reference || !status) return;
+
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(reference.textContent.trim());
+          status.textContent = 'Reference copied.';
+          button.classList.add('is-copied');
+        } catch (_) {
+          status.textContent = 'Select and copy the reference above.';
+        }
+        window.setTimeout(() => {
+          status.textContent = '';
+          button.classList.remove('is-copied');
+        }, 2400);
+      });
+    })();
+  </script>
 {% endblock %}

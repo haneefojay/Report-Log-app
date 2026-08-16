@@ -5,7 +5,7 @@
 {% block header %}
   <header class="manage-header">
     <div class="manage-header__content">
-      <a class="brand" href="{{ url_for('manage_reports') }}">Report Log<span>Workspace</span></a>
+      <a class="brand" href="{{ url_for('manage_reports') }}">{% include "components/brand_logo.html" %}Report Log<span>Workspace</span></a>
       <div class="account-actions">
         {% if is_administrator %}<a class="manage-nav-link" href="{{ url_for('manage_access_directory') }}">Access directory</a>{% endif %}
         {% include "components/theme_toggle.html" %}
@@ -69,9 +69,9 @@
             <li>
               <a class="report-row" href="{{ url_for('manage_report_detail', reference=report.reference) }}">
                 <span class="report-reference">{{ report.reference }}</span>
-                <span class="report-copy"><strong>{{ report.description }}</strong><small>{{ report.report_type|humanize }}{% if report.reporter_name %} · {{ report.reporter_name }}{% endif %}</small></span>
+                <span class="report-copy"><strong>{{ report.description }}</strong><small><span class="report-type-tag">{{ report.report_type|humanize }}</span>{% if report.reporter_name %}<span>{{ report.reporter_name }}</span>{% endif %}</small></span>
                 <span class="status-badge status-{{ report.status.value }}">{{ report.status|humanize }}</span>
-                <span class="report-meta">Updated {{ report.updated_at|datetime }}{% if report.attachment_count %} · {{ report.attachment_count }} attachment{{ '' if report.attachment_count == 1 else 's' }}{% endif %}</span>
+                <span class="report-meta">Updated {{ report.updated_at|datetime }}{% if report.attachment_count %}<span class="attachment-count">{{ report.attachment_count }} attachment{{ '' if report.attachment_count == 1 else 's' }}</span>{% endif %}</span>
               </a>
             </li>
           {% endfor %}

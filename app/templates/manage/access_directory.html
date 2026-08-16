@@ -5,7 +5,7 @@
 {% block header %}
   <header class="manage-header">
     <div class="manage-header__content">
-      <a class="brand" href="{{ url_for('manage_reports') }}">Report Log<span>Workspace</span></a>
+      <a class="brand" href="{{ url_for('manage_reports') }}">{% include "components/brand_logo.html" %}Report Log<span>Workspace</span></a>
       <div class="account-actions">
         <a class="manage-nav-link" href="{{ url_for('manage_reports') }}">Report queue</a>
         {% include "components/theme_toggle.html" %}
@@ -29,7 +29,7 @@
     {% if error %}<div class="error-summary" role="alert" tabindex="-1"><h2>We could not save that record</h2><p>{{ error }}</p></div>{% endif %}
     {% if notice %}<div class="notice notice-success" role="status"><p>{{ notice }}</p></div>{% endif %}
 
-    <section class="access-create-panel" aria-labelledby="add-access-title">
+    <section class="access-create-panel access-create-panel--prominent" aria-labelledby="add-access-title">
       <h2 id="add-access-title">Add a person</h2>
       <form class="access-form" method="post" action="{{ url_for('create_access_directory_entry') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -42,7 +42,7 @@
     </section>
 
     <section class="access-list-section" aria-labelledby="directory-list-title">
-      <div class="list-heading"><h2 id="directory-list-title">Directory</h2><p class="muted-copy">{{ entries|length }} total records</p></div>
+      <div class="list-heading access-list-heading"><h2 id="directory-list-title">Directory</h2><p class="muted-copy">{{ entries|length }} total records</p></div>
       {% if entries %}
         <div class="access-list">
           {% for entry in entries %}

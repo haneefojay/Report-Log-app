@@ -2,14 +2,24 @@
 
 {% block title %}Internal sign in{% endblock %}
 
+{% block header %}
+  <header class="auth-header">
+    <div class="auth-header__content">
+      <a class="public-brand" href="{{ url_for('show_report_form') }}">{% include "components/brand_logo.html" %}Report Log <span>Internal workspace</span></a>
+      {% include "components/theme_toggle.html" %}
+    </div>
+  </header>
+{% endblock %}
+
 {% block content %}
-  <section class="report-card auth-card" aria-labelledby="login-title">
+  <section class="report-card auth-card auth-card--login" aria-labelledby="login-title">
+    <div class="auth-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 21s7-3.3 7-9V5l-7-2-7 2v7c0 5.7 7 9 7 9Zm-3.2-9 2.1 2.1 4.4-4.4" /></svg></div>
     <div class="eyebrow">Internal workspace</div>
     <h1 id="login-title">Review reports</h1>
     <p class="lead">Use your approved work email and we will send a one-time sign-in link.</p>
 
     {% if sent %}
-      <div class="notice notice-success" role="status">
+      <div class="notice notice-success auth-notice" role="status">
         <h2>Check your inbox</h2>
         <p>If that email is approved, a sign-in link is on its way. The link expires shortly and can only be used once.</p>
       </div>
@@ -21,13 +31,17 @@
     {% endif %}
 
     <form class="login-form" method="post" action="{{ url_for('request_login_link') }}" novalidate>
-      <div class="field-group">
+      <div class="field-group auth-email-field">
         <label for="email">Work email address</label>
         <p id="email-help" class="helper">Use an email address that the team has approved for internal review access.</p>
-        <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="{{ email }}" aria-describedby="email-help">
+        <div class="auth-email-field__control">
+          <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
+          <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="{{ email }}" aria-describedby="email-help">
+        </div>
       </div>
       <button class="submit-button" type="submit"><span class="button-label">Send sign-in link</span><span class="button-loading" aria-hidden="true">Sending…</span></button>
     </form>
+    <p class="auth-security-note">Secure internal access. Unauthorised use is prohibited.</p>
   </section>
   <script nonce="{{ request.state.csp_nonce }}">
     (() => {

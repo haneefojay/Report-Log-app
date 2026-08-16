@@ -13,7 +13,7 @@
     {% block header %}
       <header class="public-header">
         <div class="public-header__content">
-          <a class="public-brand" href="{{ url_for('show_report_form') }}">Report Log <span>Closed testing</span></a>
+          <a class="public-brand" href="{{ url_for('show_report_form') }}">{% include "components/brand_logo.html" %}Report Log <span>Closed testing</span></a>
           <div class="header-actions">
             <a class="public-header__link" href="{{ url_for('show_report_help') }}">How it works</a>
             {% include "components/theme_toggle.html" %}

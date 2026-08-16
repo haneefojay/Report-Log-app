@@ -5,7 +5,7 @@
 {% block header %}
   <header class="manage-header">
     <div class="manage-header__content">
-      <a class="brand" href="{{ url_for('manage_reports') }}">Report Log<span>Workspace</span></a>
+      <a class="brand" href="{{ url_for('manage_reports') }}">{% include "components/brand_logo.html" %}Report Log<span>Workspace</span></a>
       <div class="account-actions">{% if is_administrator %}<a class="manage-nav-link" href="{{ url_for('manage_access_directory') }}">Access directory</a>{% endif %}{% include "components/theme_toggle.html" %}<span class="account-name">{{ current_user.display_name }}</span><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-button" type="submit">Sign out</button></form></div>
     </div>
   </header>
@@ -15,13 +15,13 @@
   <section class="manage-page detail-page" aria-labelledby="report-title">
     <a class="back-link" href="{{ url_for('manage_reports') }}">Back to report queue</a>
     <div class="detail-header">
-      <div><div class="eyebrow">{{ detail.report.reference }}</div><h1 id="report-title">{{ detail.report.report_type|humanize }}</h1></div>
+      <div><div class="eyebrow">{{ detail.report.reference }}</div><h1 id="report-title">{{ detail.report.description }}</h1><p class="detail-header__type">{{ detail.report.report_type|humanize }}</p></div>
       <span class="status-badge status-{{ detail.report.status.value }}">{{ detail.report.status|humanize }}</span>
     </div>
     {% if action_error %}<div class="error-summary" role="alert"><h2>We could not save that update</h2><p>{{ action_error }}</p></div>{% endif %}
     <div class="detail-layout">
       <div class="detail-main">
-        <section class="detail-panel"><h2>What was reported</h2><p class="report-description">{{ detail.report.description }}</p>{% if detail.report.additional_notes %}<h3>Additional notes</h3><p>{{ detail.report.additional_notes }}</p>{% endif %}</section>
+        <section class="detail-panel detail-panel--description"><h2>What was reported</h2><p class="report-description">{{ detail.report.description }}</p>{% if detail.report.additional_notes %}<h3>Additional notes</h3><p>{{ detail.report.additional_notes }}</p>{% endif %}</section>
         <section class="detail-panel">
           <h2>Attachments</h2>
           {% if detail.attachments %}
@@ -60,7 +60,7 @@
         <section class="detail-panel"><h2>History</h2><ol class="history-list">{% for item in detail.history %}<li><p><strong>{{ item.event_type|humanize }}</strong> <span>{{ item.occurred_at|datetime }}</span></p>{% if item.event_text %}<p>{{ item.event_text }}</p>{% endif %}<small>By {{ item.actor_display_name or item.actor_type|humanize }}</small></li>{% endfor %}</ol></section>
       </div>
       <aside class="action-panel" aria-labelledby="actions-title">
-        <h2 id="actions-title">Update report</h2>
+        <div class="action-panel__heading"><h2 id="actions-title">Update report</h2><span>Internal only</span></div>
         {% if current_user.role.value == 'manager' %}
           <p class="helper">Status changes and notes are recorded in the report history.</p>
           <form class="report-update-form" method="post" action="{{ url_for('update_report', reference=detail.report.reference) }}">
