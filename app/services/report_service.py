@@ -71,6 +71,8 @@ class ReportService:
             reporter_name=command.reporter_name,
             reporter_contact=command.reporter_contact,
             reporter_context=command.reporter_context,
+            tenant_id=command.tenant_id,
+            project_id=command.project_id,
             submitted_at=submitted_at,
             updated_at=submitted_at,
         )

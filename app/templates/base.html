@@ -1,57 +1,239 @@
 <!doctype html>
 {% set requested_theme = request.query_params.get('theme', '') %}
-<html lang="en"{% if requested_theme in ['light', 'dark'] %} data-theme="{{ requested_theme }}"{% endif %}>
+<html lang="en"{% if requested_theme in ['light', 'dark'] %} class="{{ requested_theme }}" data-theme="{{ requested_theme }}"{% endif %}>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>{% block title %}Feedback &amp; Issue Tracker{% endblock %}</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+    <title>{% block title %}Feedback &amp; Issue Tracker{% endblock %} — Report Log</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alatsi&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+    <script nonce="{{ request.state.csp_nonce }}" src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script nonce="{{ request.state.csp_nonce }}" id="tailwind-config">
+      /** @type {import('tailwindcss').Config} */
+      globalThis.tailwind = globalThis.tailwind || {};
+      globalThis.tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              'success': '#15803D',
+              'on-success': '#FFFFFF',
+              'success-container': '#DCFCE7',
+              'on-success-container': '#14532D',
+              'warning': '#B45309',
+              'on-warning': '#FFFFFF',
+              'warning-container': '#FEF3C7',
+              'on-warning-container': '#78350F',
+              'info': '#1D4ED8',
+              'on-info': '#FFFFFF',
+              'info-container': '#DBEAFE',
+              'on-info-container': '#1E3A8A',
+              'light-primary': '#1F108E',
+              'light-on-primary': '#FFFFFF',
+              'light-primary-container': '#3730A3',
+              'light-on-primary-container': '#A9A7FF',
+              'light-secondary': '#5B5A86',
+              'light-on-secondary': '#FFFFFF',
+              'light-secondary-container': '#CDCAFD',
+              'light-on-secondary-container': '#555380',
+              'light-tertiary': '#511C00',
+              'light-on-tertiary': '#FFFFFF',
+              'light-tertiary-container': '#752C00',
+              'light-on-tertiary-container': '#FE9562',
+              'light-error': '#BA1A1A',
+              'light-on-error': '#FFFFFF',
+              'light-error-container': '#FFDAD6',
+              'light-on-error-container': '#93000A',
+              'light-background': '#FCF8FF',
+              'light-on-background': '#1B1B22',
+              'light-surface': '#FCF8FF',
+              'light-surface-dim': '#DCD8E3',
+              'light-surface-bright': '#FCF8FF',
+              'light-surface-container-lowest': '#FFFFFF',
+              'light-surface-container-low': '#F6F2FC',
+              'light-surface-container': '#F0ECF6',
+              'light-surface-container-high': '#EAE6F1',
+              'light-surface-container-highest': '#E4E1EB',
+              'light-on-surface': '#1B1B22',
+              'light-surface-variant': '#E4E0F1',
+              'light-on-surface-variant': '#464553',
+              'light-outline': '#777584',
+              'light-outline-variant': '#C8C4D5',
+              'light-inverse-surface': '#303037',
+              'light-inverse-on-surface': '#F3EFF9',
+              'light-inverse-primary': '#C3C0FF',
+              'dark-primary': '#C3C0FF',
+              'dark-on-primary': '#231691',
+              'dark-primary-container': '#3730A3',
+              'dark-on-primary-container': '#A9A7FF',
+              'dark-secondary': '#C4C1F5',
+              'dark-on-secondary': '#2D2C55',
+              'dark-secondary-container': '#43426D',
+              'dark-on-secondary-container': '#B3B0E2',
+              'dark-tertiary': '#FFB694',
+              'dark-on-tertiary': '#571F00',
+              'dark-tertiary-container': '#752C00',
+              'dark-on-tertiary-container': '#FE9562',
+              'dark-error': '#FFB4AB',
+              'dark-on-error': '#690005',
+              'dark-error-container': '#93000A',
+              'dark-on-error-container': '#FFDAD6',
+              'dark-background': '#13131A',
+              'dark-on-background': '#E4E1EB',
+              'dark-surface': '#13131A',
+              'dark-surface-dim': '#13131A',
+              'dark-surface-bright': '#393840',
+              'dark-surface-container-lowest': '#0E0D14',
+              'dark-surface-container-low': '#1B1B22',
+              'dark-surface-container': '#1F1F26',
+              'dark-surface-container-high': '#2A2931',
+              'dark-surface-container-highest': '#35343C',
+              'dark-on-surface': '#E4E1EB',
+              'dark-surface-variant': '#464553',
+              'dark-on-surface-variant': '#C8C4D5',
+              'dark-outline': '#918F9E',
+              'dark-outline-variant': '#464553',
+              'dark-inverse-surface': '#E4E1EB',
+              'dark-inverse-on-surface': '#303037',
+              'dark-inverse-primary': '#544FC0',
+            },
+            borderRadius: {
+              'sm': '4px',
+              'DEFAULT': '6px',
+              'md': '8px',
+              'lg': '12px',
+              'full': '9999px',
+            },
+            spacing: {
+              'gutter-xs': '4px',
+              'gutter-sm': '8px',
+              'gutter-md': '12px',
+              'gutter-lg': '16px',
+              'gutter-xl': '24px',
+              'section': '32px',
+              'page-margin': '24px',
+            },
+            fontFamily: {
+              'display': ['"Alatsi"', 'sans-serif'],
+              'headline': ['"Alatsi"', 'sans-serif'],
+              'title': ['"Instrument Sans"', 'sans-serif'],
+              'body': ['"Instrument Sans"', 'sans-serif'],
+              'label': ['"Instrument Sans"', 'sans-serif'],
+              'mono': ['"Red Hat Mono"', 'monospace'],
+            },
+            fontSize: {
+              'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+              'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+              'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+              'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+              'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+              'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+              'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+              'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+              'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+              'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+              'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+              'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+              'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+              'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+            },
+            transitionDuration: {
+              'state-change': '120ms',
+              'surface-enter': '180ms',
+            },
+            transitionDelay: {
+              'state-change': '0ms',
+              'surface-enter': '0ms',
+            },
+            transitionTimingFunction: {
+              'state-change': 'ease-out',
+              'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      .material-symbols-outlined {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        line-height: 1 !important;
+        box-sizing: content-box;
+        overflow: hidden;
+        white-space: nowrap;
+        direction: ltr;
+        vertical-align: middle;
+      }
+    </style>
   </head>
-  <body class="app-body">
-    <a class="skip-link" href="#main-content">Skip to main content</a>
+  <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container min-h-screen flex flex-col">
+    <a class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-light-primary focus:text-light-on-primary focus:rounded" href="#main-content">Skip to main content</a>
     {% block header %}
-      <header class="public-header">
-        <div class="public-header__content">
-          <a class="public-brand" href="{{ url_for('show_report_form') }}">{% include "components/brand_logo.html" %}Report Log <span>Closed testing</span></a>
-          <div class="header-actions">
-            <a class="public-header__link" href="{{ url_for('show_report_help') }}">How it works</a>
-            {% include "components/theme_toggle.html" %}
+      <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+        <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <a class="inline-flex items-center gap-2 font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface" href="{{ url_for('show_report_form') }}">
+              <span class="w-6 h-6 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[13px] font-bold">R</span>
+              <span>Report Log</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label">Closed Testing</span>
+            </a>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <a class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors" href="{{ url_for('show_report_help') }}">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">help_outline</span>
+              <span>How reporting works</span>
+            </a>
+            <button id="theme-toggle-btn" data-theme-toggle type="button" aria-label="Toggle light/dark theme" title="Toggle theme" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
+              <span id="theme-toggle-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+              <span class="sr-only">Toggle theme</span>
+            </button>
           </div>
         </div>
       </header>
     {% endblock %}
-    <main id="main-content" class="page-shell">{% block content %}{% endblock %}</main>
+    <main id="main-content" class="flex-1 w-full">{% block content %}{% endblock %}</main>
     <script nonce="{{ request.state.csp_nonce }}">
       (() => {
         const root = document.documentElement;
         const requestedTheme = new URLSearchParams(window.location.search).get('theme');
         let savedTheme = null;
-        try { savedTheme = window.localStorage.getItem('report-log-theme'); } catch (_) { /* Storage may be unavailable. */ }
+        try { savedTheme = window.localStorage.getItem('report-log-theme'); } catch (_) {}
         const preferredTheme = requestedTheme === 'light' || requestedTheme === 'dark'
           ? requestedTheme
-          : savedTheme;
-        if (preferredTheme === 'light' || preferredTheme === 'dark') root.dataset.theme = preferredTheme;
-
-        const updateToggle = (button) => {
-          const isDark = root.dataset.theme
-            ? root.dataset.theme === 'dark'
-            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-          button.setAttribute('aria-pressed', String(isDark));
-          button.setAttribute('aria-label', isDark ? 'Use light theme' : 'Use dark theme');
-          button.querySelector('span').textContent = isDark ? 'Light theme' : 'Dark theme';
+          : (savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+        
+        const applyTheme = (theme) => {
+          root.dataset.theme = theme;
+          if (theme === 'dark') {
+            root.classList.add('dark');
+            root.classList.remove('light');
+          } else {
+            root.classList.add('light');
+            root.classList.remove('dark');
+          }
+          const isDark = theme === 'dark';
+          for (const btn of document.querySelectorAll('[data-theme-toggle]')) {
+            btn.setAttribute('aria-pressed', String(isDark));
+            btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+            const icon = btn.querySelector('.material-symbols-outlined');
+            if (icon) icon.textContent = isDark ? 'light_mode' : 'dark_mode';
+            const srSpan = btn.querySelector('span.sr-only');
+            if (srSpan) srSpan.textContent = isDark ? 'Light theme' : 'Dark theme';
+          }
         };
 
+        applyTheme(preferredTheme);
+
         for (const button of document.querySelectorAll('[data-theme-toggle]')) {
-          updateToggle(button);
           button.addEventListener('click', () => {
-            const isDark = root.dataset.theme
-              ? root.dataset.theme === 'dark'
-              : window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const nextTheme = isDark ? 'light' : 'dark';
-            root.dataset.theme = nextTheme;
-            try { window.localStorage.setItem('report-log-theme', nextTheme); } catch (_) { /* Theme still applies for this visit. */ }
-            updateToggle(button);
+            const current = root.classList.contains('dark') ? 'dark' : 'light';
+            const next = current === 'dark' ? 'light' : 'dark';
+            try { window.localStorage.setItem('report-log-theme', next); } catch (_) {}
+            applyTheme(next);
           });
         }
       })();

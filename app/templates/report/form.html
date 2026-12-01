@@ -3,97 +3,176 @@
 {% block title %}Tell us what you found{% endblock %}
 
 {% block content %}
-  <section class="report-card report-card--form" aria-labelledby="report-title">
-    <div class="report-intro">
-      <div class="eyebrow">Closed testing feedback</div>
-      <h1 id="report-title">Tell us what you found.</h1>
-      <p class="lead">Something did not work as expected? Have an idea or a concern? Send it here and the team will review it.</p>
-      <p class="time-note">This takes about a minute. Only your description is required.</p>
-    </div>
+  <div class="max-w-3xl mx-auto px-gutter-lg md:px-page-margin py-section pb-24">
+    <section aria-labelledby="report-title" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl shadow-sm flex flex-col gap-gutter-xl">
 
-    {% if errors %}
-      <div class="error-summary" role="alert" tabindex="-1" aria-labelledby="error-summary-title">
-        <h2 id="error-summary-title">There is a problem with your report</h2>
-        <ul>
-          {% for field, message in errors.items() %}
-            <li>
-              {% if field in ['description', 'report_type', 'attachments'] %}
-                <a href="#{{ field }}">{{ message }}</a>
-              {% else %}
-                {{ message }}
-              {% endif %}
-            </li>
-          {% endfor %}
-        </ul>
-      </div>
-    {% endif %}
-
-    <form id="report-form" class="report-form" method="post" action="{{ url_for('submit_report') }}" enctype="multipart/form-data" novalidate>
-      <div class="field-group field-group--description">
-        <label for="description">What happened? <span aria-hidden="true">*</span><span class="sr-only">Required</span></label>
-        <p id="description-help" class="helper">Tell us what you experienced, what you expected, and where it happened.</p>
-        <textarea id="description" name="description" rows="6" required aria-describedby="description-help{% if errors.description %} description-error{% endif %}" aria-invalid="{{ 'true' if errors.description else 'false' }}" placeholder="For example: I tapped Save on the profile screen, but nothing happened.">{{ form_values.description }}</textarea>
-        {% if errors.description %}<p class="field-error" id="description-error">{{ errors.description }}</p>{% endif %}
-      </div>
-
-      <div class="field-group">
-        <label for="report_type">What kind of feedback is this?</label>
-        <p id="report_type-help" class="helper">Choose a type if you are sure. It is fine to leave it as “Not sure”.</p>
-        <select id="report_type" name="report_type" aria-describedby="report_type-help{% if errors.report_type %} report_type-error{% endif %}" aria-invalid="{{ 'true' if errors.report_type else 'false' }}">
-          <option value="not_sure" {% if form_values.report_type == 'not_sure' %}selected{% endif %}>Not sure</option>
-          <option value="bug" {% if form_values.report_type == 'bug' %}selected{% endif %}>Bug</option>
-          <option value="suggestion" {% if form_values.report_type == 'suggestion' %}selected{% endif %}>Suggestion</option>
-          <option value="improvement" {% if form_values.report_type == 'improvement' %}selected{% endif %}>Improvement</option>
-          <option value="usability_feedback" {% if form_values.report_type == 'usability_feedback' %}selected{% endif %}>Usability feedback</option>
-          <option value="general_feedback" {% if form_values.report_type == 'general_feedback' %}selected{% endif %}>General feedback</option>
-          <option value="other" {% if form_values.report_type == 'other' %}selected{% endif %}>Other</option>
-        </select>
-        {% if errors.report_type %}<p class="field-error" id="report_type-error">{{ errors.report_type }}</p>{% endif %}
-      </div>
-
-      <div class="field-group">
-        <label for="attachments">Add a screenshot or video <span class="optional">Optional</span></label>
-        <p id="attachments-help" class="helper">Up to {{ max_attachments }} images, videos, or PDFs. {{ max_attachment_megabytes }} MB each; {{ max_total_megabytes }} MB in total.</p>
-        <div class="attachment-dropzone" data-attachment-dropzone>
-          <svg class="attachment-dropzone__icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15.5v2A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-2" /></svg>
-          <input id="attachments" name="attachments" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.pdf,image/jpeg,image/png,image/webp,video/mp4,video/quicktime,application/pdf" aria-describedby="attachments-help attachment-selection{% if errors.attachments %} attachments-error{% endif %}" aria-invalid="{{ 'true' if errors.attachments else 'false' }}">
-          <p id="attachment-selection" class="attachment-selection" role="status" aria-live="polite">Choose files, or drag them here from a computer.</p>
+      <!-- Header -->
+      <div class="flex flex-col gap-gutter-xs pb-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider">
+          <span class="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
+          Closed testing feedback
         </div>
-        {% if errors.attachments %}
-          <p class="field-error" id="attachments-error">{{ errors.attachments }} Choose the files again, then resend your report.</p>
-        {% endif %}
-      </div>
-
-      <div class="field-group disclosure">
-        <label for="additional_notes">Anything else that may help? <span class="optional">Optional</span></label>
-        <p id="additional_notes-help" class="helper">For example, the steps you took, extra context, or a possible cause.</p>
-        <textarea id="additional_notes" name="additional_notes" rows="4" aria-describedby="additional_notes-help" placeholder="Add any helpful details here.">{{ form_values.additional_notes }}</textarea>
-      </div>
-
-      <details class="contact-details">
-        <summary>Would you like us to contact you? <span class="optional">Optional</span></summary>
-        <p class="helper">Share only a name and contact method if you are happy for the team to ask a follow-up question.</p>
-        <div class="contact-grid">
-          <div>
-            <label for="reporter_name">Your name</label>
-            <input id="reporter_name" name="reporter_name" type="text" maxlength="160" autocomplete="name" value="{{ form_values.reporter_name }}">
-          </div>
-          <div>
-            <label for="reporter_contact">Email or phone number</label>
-            <input id="reporter_contact" name="reporter_contact" type="text" maxlength="254" autocomplete="email" value="{{ form_values.reporter_contact }}">
-          </div>
+        <h1 id="report-title" class="font-headline text-display-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          Tell us what you found.
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Something did not work as expected? Have an idea or a concern? Send it here and the team will review it.
+        </p>
+        <div class="inline-flex items-center gap-1.5 text-light-outline dark:text-dark-outline font-body text-body-sm mt-1">
+          <span class="material-symbols-outlined text-[15px]">schedule</span>
+          <span>This takes about a minute. Only your description is required.</span>
         </div>
-      </details>
-
-      <input id="viewport_width" name="viewport_width" type="hidden">
-      <input id="viewport_height" name="viewport_height" type="hidden">
-
-      <div class="report-submit-area">
-        <p class="privacy-note">We record the time of your report and basic browser/display details to help reproduce issues. Please do not include passwords, access codes, or private customer information. <a href="{{ url_for('show_report_help') }}">How reporting and privacy work</a>.</p>
-        <button class="submit-button" type="submit"><span class="button-label">Send report</span><span class="button-loading" aria-hidden="true">Sending…</span></button>
       </div>
-    </form>
-  </section>
+
+      <!-- Errors Summary -->
+      {% if errors %}
+        <div class="error-summary p-gutter-lg rounded-md border border-light-error bg-light-error-container text-light-on-error-container dark:border-dark-error dark:bg-dark-error-container dark:text-dark-on-error-container" role="alert" tabindex="-1" aria-labelledby="error-summary-title">
+          <div class="flex items-center gap-gutter-xs mb-1">
+            <span class="material-symbols-outlined text-[18px]">error</span>
+            <h2 id="error-summary-title" class="font-title text-title-md font-semibold">There is a problem with your report</h2>
+          </div>
+          <ul class="list-disc list-inside font-body text-body-sm flex flex-col gap-1 mt-2">
+            {% for field, message in errors.items() %}
+              <li>
+                {% if field in ['description', 'report_type', 'attachments'] %}
+                  <a href="#{{ field }}" class="underline hover:opacity-80">{{ message }}</a>
+                {% else %}
+                  {{ message }}
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <!-- Form -->
+      <form id="report-form" class="report-form flex flex-col gap-gutter-xl" method="post" action="{{ url_for('submit_report') }}" enctype="multipart/form-data" novalidate>
+
+        <!-- Description -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="description" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface flex items-center justify-between">
+            <span>What happened? <span class="text-light-error dark:text-dark-error" aria-hidden="true">*</span><span class="sr-only">Required</span></span>
+            <span class="font-label text-label-sm text-light-primary dark:text-dark-primary">Required</span>
+          </label>
+          <p id="description-help" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Tell us what you experienced, what you expected, and where it happened.
+          </p>
+          <textarea id="description" name="description" rows="5" required aria-describedby="description-help{% if errors.description %} description-error{% endif %}" aria-invalid="{{ 'true' if errors.description else 'false' }}" placeholder="For example: When I tapped Save on the profile screen, the button spun forever and did not update." class="w-full rounded border {% if errors.description %}border-light-error dark:border-dark-error ring-1 ring-light-error{% else %}border-light-outline-variant dark:border-dark-outline-variant{% endif %} bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2.5 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">{{ form_values.description }}</textarea>
+          {% if errors.description %}
+            <p class="font-body text-body-sm text-light-error dark:text-dark-error mt-0.5" id="description-error">{{ errors.description }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Report Type -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="report_type" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+            What kind of feedback is this?
+          </label>
+          <p id="report_type-help" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Choose a category if you are sure. It is completely fine to leave it as “Not sure”.
+          </p>
+          <select id="report_type" name="report_type" aria-describedby="report_type-help{% if errors.report_type %} report_type-error{% endif %}" aria-invalid="{{ 'true' if errors.report_type else 'false' }}" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+            <option value="not_sure" {% if form_values.report_type == 'not_sure' %}selected{% endif %}>Not sure</option>
+            <option value="bug" {% if form_values.report_type == 'bug' %}selected{% endif %}>Bug</option>
+            <option value="suggestion" {% if form_values.report_type == 'suggestion' %}selected{% endif %}>Suggestion</option>
+            <option value="improvement" {% if form_values.report_type == 'improvement' %}selected{% endif %}>Improvement</option>
+            <option value="usability_feedback" {% if form_values.report_type == 'usability_feedback' %}selected{% endif %}>Usability feedback</option>
+            <option value="general_feedback" {% if form_values.report_type == 'general_feedback' %}selected{% endif %}>General feedback</option>
+            <option value="other" {% if form_values.report_type == 'other' %}selected{% endif %}>Other</option>
+          </select>
+          {% if errors.report_type %}
+            <p class="font-body text-body-sm text-light-error dark:text-dark-error mt-0.5" id="report_type-error">{{ errors.report_type }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Evidence & Attachments -->
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <label for="attachments" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+              Add a screenshot or video
+            </label>
+            <span class="font-label text-label-sm text-light-outline dark:text-dark-outline">Optional</span>
+          </div>
+          <p id="attachments-help" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Up to {{ max_attachments }} images, videos, or PDFs. {{ max_attachment_megabytes }} MB each; {{ max_total_megabytes }} MB in total.
+          </p>
+
+          <div class="attachment-dropzone relative rounded-md border-2 border-dashed border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-xl text-center flex flex-col items-center justify-center gap-gutter-sm cursor-pointer transition-colors" data-attachment-dropzone>
+            <span class="material-symbols-outlined text-[32px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">cloud_upload</span>
+            <input id="attachments" name="attachments" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.pdf,image/jpeg,image/png,image/webp,video/mp4,video/quicktime,application/pdf" aria-describedby="attachments-help attachment-selection{% if errors.attachments %} attachments-error{% endif %}" aria-invalid="{{ 'true' if errors.attachments else 'false' }}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+            <p id="attachment-selection" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface" role="status" aria-live="polite">
+              Choose files, or drag them here from a computer.
+            </p>
+            <span class="font-label text-label-sm text-light-outline dark:text-dark-outline">
+              PNG, JPG, WEBP, MP4, MOV, or PDF
+            </span>
+          </div>
+          {% if errors.attachments %}
+            <p class="font-body text-body-sm text-light-error dark:text-dark-error mt-0.5" id="attachments-error">
+              {{ errors.attachments }} Choose the files again, then resend your report.
+            </p>
+          {% endif %}
+        </div>
+
+        <!-- Additional Notes -->
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <label for="additional_notes" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+              Anything else that may help?
+            </label>
+            <span class="font-label text-label-sm text-light-outline dark:text-dark-outline">Optional</span>
+          </div>
+          <p id="additional_notes-help" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            For example: steps to reproduce, extra device context, or what you suspect caused it.
+          </p>
+          <textarea id="additional_notes" name="additional_notes" rows="3" aria-describedby="additional_notes-help" placeholder="Add any helpful details here." class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">{{ form_values.additional_notes }}</textarea>
+        </div>
+
+        <!-- Contact Disclosure Accordion -->
+        <details class="group rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-lg">
+          <summary class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface cursor-pointer list-none flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant">contact_mail</span>
+              <span>Would you like us to contact you?</span>
+              <span class="font-label text-label-sm text-light-outline dark:text-dark-outline">Optional</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline group-open:rotate-180 transition-transform">expand_more</span>
+          </summary>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2 mb-4">
+            Share only a name and contact method if you are happy for the team to ask a follow-up question.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <label for="reporter_name" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Your name</label>
+              <input id="reporter_name" name="reporter_name" type="text" maxlength="160" autocomplete="name" value="{{ form_values.reporter_name }}" placeholder="Alex Smith" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="reporter_contact" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Email or phone number</label>
+              <input id="reporter_contact" name="reporter_contact" type="text" maxlength="254" autocomplete="email" value="{{ form_values.reporter_contact }}" placeholder="alex@example.com" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+            </div>
+          </div>
+        </details>
+
+        <!-- Hidden Viewport Inputs -->
+        <input id="viewport_width" name="viewport_width" type="hidden">
+        <input id="viewport_height" name="viewport_height" type="hidden">
+
+        <!-- Submission Actions & Privacy Note -->
+        <div class="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col sm:flex-row items-center justify-between gap-gutter-lg">
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">
+            We record the time of your report and basic browser/display details to help reproduce issues. Please do not include passwords or confidential customer records. <a href="{{ url_for('show_report_help') }}" class="underline text-light-primary dark:text-dark-primary">How reporting and privacy work</a>.
+          </p>
+
+          <button class="submit-button w-full sm:w-auto inline-flex items-center justify-center gap-2 px-gutter-xl py-3 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-95 transition-opacity shrink-0" type="submit">
+            <span class="material-symbols-outlined text-[18px]">send</span>
+            <span class="button-label">Send report</span>
+            <span class="button-loading hidden">Sending…</span>
+          </button>
+        </div>
+
+      </form>
+    </section>
+  </div>
 
   <script nonce="{{ request.state.csp_nonce }}">
     (() => {
@@ -101,50 +180,63 @@
       const width = document.getElementById('viewport_width');
       const height = document.getElementById('viewport_height');
       const errorSummary = document.querySelector('.error-summary');
-      const submitButton = form.querySelector('.submit-button');
+      const submitButton = form?.querySelector('.submit-button');
+      const buttonLabel = submitButton?.querySelector('.button-label');
+      const buttonLoading = submitButton?.querySelector('.button-loading');
       const attachmentInput = document.getElementById('attachments');
       const attachmentZone = document.querySelector('[data-attachment-dropzone]');
       const attachmentSelection = document.getElementById('attachment-selection');
+
       const setViewport = () => {
-        width.value = window.innerWidth || '';
-        height.value = window.innerHeight || '';
+        if (width) width.value = window.innerWidth || '';
+        if (height) height.value = window.innerHeight || '';
       };
       setViewport();
       window.addEventListener('resize', setViewport, { passive: true });
-      form.addEventListener('submit', () => {
-        form.classList.add('is-submitting');
-        submitButton.disabled = true;
+
+      form?.addEventListener('submit', () => {
+        if (submitButton) {
+          submitButton.disabled = true;
+          submitButton.classList.add('opacity-75');
+          if (buttonLabel) buttonLabel.classList.add('hidden');
+          if (buttonLoading) buttonLoading.classList.remove('hidden');
+        }
       });
+
       const describeAttachments = () => {
-        const files = Array.from(attachmentInput.files || []);
+        const files = Array.from(attachmentInput?.files || []);
         if (!files.length) {
-          attachmentSelection.textContent = 'Choose files, or drag them here from a computer.';
+          if (attachmentSelection) attachmentSelection.textContent = 'Choose files, or drag them here from a computer.';
           return;
         }
-        attachmentSelection.textContent = files.length === 1
-          ? `Selected: ${files[0].name}`
-          : `${files.length} files selected.`;
+        if (attachmentSelection) {
+          attachmentSelection.textContent = files.length === 1
+            ? `Selected: ${files[0].name}`
+            : `${files.length} files selected.`;
+        }
       };
-      attachmentInput.addEventListener('change', describeAttachments);
+      attachmentInput?.addEventListener('change', describeAttachments);
+
       if (attachmentZone) {
         for (const eventName of ['dragenter', 'dragover']) {
           attachmentZone.addEventListener(eventName, (event) => {
             event.preventDefault();
-            attachmentZone.classList.add('is-dragging');
+            attachmentZone.classList.add('ring-2', 'ring-light-primary');
           });
         }
         for (const eventName of ['dragleave', 'drop']) {
           attachmentZone.addEventListener(eventName, (event) => {
             event.preventDefault();
-            attachmentZone.classList.remove('is-dragging');
+            attachmentZone.classList.remove('ring-2', 'ring-light-primary');
           });
         }
         attachmentZone.addEventListener('drop', (event) => {
-          if (!event.dataTransfer?.files?.length) return;
+          if (!event.dataTransfer?.files?.length || !attachmentInput) return;
           attachmentInput.files = event.dataTransfer.files;
           describeAttachments();
         });
       }
+
       if (errorSummary) errorSummary.focus();
     })();
   </script>

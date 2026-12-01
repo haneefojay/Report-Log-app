@@ -86,6 +86,8 @@ class ReportSummary(BaseModel):
     submitted_at: datetime
     updated_at: datetime
     attachment_count: int = Field(ge=0)
+    tenant_id: UUID | None = None
+    project_id: UUID | None = None
 
 
 class ReportHistoryItem(ReportHistoryEvent):

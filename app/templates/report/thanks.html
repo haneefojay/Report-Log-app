@@ -1,51 +1,79 @@
 {% extends "base.html" %}
 
-{% block title %}Report received{% endblock %}
+{% block title %}Report received — {{ reference }}{% endblock %}
 
 {% block content %}
-  <section class="report-card confirmation-card" aria-labelledby="confirmation-title">
-    <div class="confirmation-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" focusable="false"><path d="m5 12 4 4L19 6" /></svg>
-    </div>
-    <div class="eyebrow">Report received</div>
-    <h1 id="confirmation-title">Thank you for letting us know.</h1>
-    <p class="lead">Your feedback has been recorded for the team to review.</p>
-    <div class="reference-panel" aria-label="Your report reference">
-      <span>Your reference</span>
-      <div class="reference-panel__value">
-        <strong id="report-reference">{{ reference }}</strong>
-        <button class="reference-copy" type="button" data-copy-reference aria-label="Copy report reference">
-          <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><rect x="8" y="8" width="11" height="11" rx="1" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></svg>
-          <span class="sr-only">Copy report reference</span>
-        </button>
+  <div class="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-gutter-lg py-section">
+    <section aria-labelledby="confirmation-title" class="w-full max-w-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-lg">
+
+      <!-- Success Icon -->
+      <div class="w-14 h-14 rounded-full bg-success-container text-on-success-container flex items-center justify-center" aria-hidden="true">
+        <span class="material-symbols-outlined text-[32px] text-success">check_circle</span>
       </div>
-      <p class="copy-status" data-copy-status role="status" aria-live="polite"></p>
-    </div>
-    <p class="privacy-note confirmation-note">Keep this reference if the team needs to follow up. You can close this page now.</p>
-    <div class="inline-actions confirmation-actions">
-      <a class="submit-button" href="{{ url_for('show_report_form') }}">Send another report</a>
-      <a class="secondary-link" href="{{ url_for('show_report_help') }}">Reporting and privacy information</a>
-    </div>
-  </section>
+
+      <div>
+        <div class="inline-flex items-center gap-1.5 text-success font-label text-label-sm uppercase tracking-wider mb-1">
+          <span class="w-2 h-2 rounded-full bg-success"></span>
+          Report received
+        </div>
+        <h1 id="confirmation-title" class="font-headline text-display-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          Thank you for letting us know.
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+          Your feedback has been recorded for the team to review.
+        </p>
+      </div>
+
+      <!-- Reference Container -->
+      <div class="w-full p-gutter-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center gap-gutter-xs" aria-label="Your report reference">
+        <span class="font-label text-label-sm text-light-outline dark:text-dark-outline uppercase tracking-wider">Your Reference Number</span>
+        <div class="flex items-center gap-gutter-sm">
+          <strong id="report-reference" class="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums tracking-wide">{{ reference }}</strong>
+          <button id="copy-ref-button" class="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors p-1 rounded" type="button" data-copy-reference aria-label="Copy report reference" title="Copy reference">
+            <span id="copy-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+            <span class="sr-only">Copy report reference</span>
+          </button>
+        </div>
+        <p id="copy-status" class="font-body text-body-sm text-success h-4" data-copy-status role="status" aria-live="polite"></p>
+      </div>
+
+      <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-sm">
+        Keep this reference if you need to follow up with the team. You can safely close this page now.
+      </p>
+
+      <!-- Actions -->
+      <div class="w-full flex flex-col sm:flex-row items-center justify-center gap-gutter-sm pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <a class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity" href="{{ url_for('show_report_form') }}">
+          <span class="material-symbols-outlined text-[18px]">add</span>
+          <span>Send another report</span>
+        </a>
+        <a class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-gutter-md py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md transition-colors" href="{{ url_for('show_report_help') }}">
+          <span>Reporting and privacy information</span>
+        </a>
+      </div>
+
+    </section>
+  </div>
 
   <script nonce="{{ request.state.csp_nonce }}">
     (() => {
       const button = document.querySelector('[data-copy-reference]');
       const reference = document.getElementById('report-reference');
       const status = document.querySelector('[data-copy-status]');
+      const copyIcon = document.getElementById('copy-icon');
       if (!button || !reference || !status) return;
 
       button.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(reference.textContent.trim());
-          status.textContent = 'Reference copied.';
-          button.classList.add('is-copied');
+          status.textContent = 'Reference copied to clipboard.';
+          if (copyIcon) copyIcon.textContent = 'check';
         } catch (_) {
           status.textContent = 'Select and copy the reference above.';
         }
         window.setTimeout(() => {
           status.textContent = '';
-          button.classList.remove('is-copied');
+          if (copyIcon) copyIcon.textContent = 'content_copy';
         }, 2400);
       });
     })();

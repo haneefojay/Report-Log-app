@@ -1,3 +1,81 @@
 {% extends "base.html" %}
+
 {% block title %}Report not found{% endblock %}
-{% block content %}<section class="report-card auth-card"><div class="eyebrow">Internal workspace</div><h1>Report not found</h1><p class="lead">{{ reference }} does not exist or is no longer available.</p><a class="secondary-link" href="{{ url_for('manage_reports') }}">Back to report queue</a></section>{% endblock %}
+
+{% block header %}
+  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md min-w-0">
+        <a href="{{ url_for('manage_reports') }}" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors shrink-0">
+          <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">arrow_back</span>
+          <span class="font-label text-label-lg">Report Queue</span>
+        </a>
+
+        <span class="hidden sm:inline-block h-4 w-px bg-light-outline-variant dark:bg-dark-outline-variant" aria-hidden="true"></span>
+
+        <nav aria-label="Workspace context" class="hidden sm:flex items-center gap-gutter-sm min-w-0">
+          <div class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">search_off</span>
+            <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">{{ reference }}</span>
+          </div>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        {% if current_user %}
+          <div class="hidden md:flex items-center gap-gutter-sm px-gutter-sm py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low">
+            <div class="w-6 h-6 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center font-label text-label-sm" aria-hidden="true">{{ current_user.display_name[:2]|upper }}</div>
+            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">{{ current_user.display_name }}</span>
+            <span class="px-1.5 py-0.5 rounded-sm bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">{{ current_user.role|humanize }}</span>
+          </div>
+        {% endif %}
+
+        <button data-theme-toggle type="button" aria-label="Toggle theme" title="Toggle Light / Dark mode" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          <span class="sr-only">Toggle theme</span>
+        </button>
+
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf_token', '') }}">
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors font-label text-label-md">
+            <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">logout</span>
+            <span class="hidden sm:inline">Sign Out</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <div class="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-gutter-lg py-section">
+    <section aria-labelledby="not-found-title" class="w-full max-w-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-lg">
+
+      <!-- Not Found Icon -->
+      <div class="w-14 h-14 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-center" aria-hidden="true">
+        <span class="material-symbols-outlined text-[28px]">search_off</span>
+      </div>
+
+      <div>
+        <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider mb-1">
+          Internal Workspace
+        </div>
+        <h1 id="not-found-title" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          Report not found
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2">
+          <span class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface px-1.5 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">{{ reference }}</span>
+          does not exist or is no longer available.
+        </p>
+      </div>
+
+      <div class="w-full pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex justify-center">
+        <a href="{{ url_for('manage_reports') }}" class="inline-flex items-center justify-center gap-1.5 px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span>Back to report queue</span>
+        </a>
+      </div>
+
+    </section>
+  </div>
+{% endblock %}

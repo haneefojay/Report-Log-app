@@ -1,55 +1,108 @@
 {% extends "base.html" %}
 
-{% block title %}Internal sign in{% endblock %}
+{% block title %}Internal Sign In{% endblock %}
 
 {% block header %}
-  <header class="auth-header">
-    <div class="auth-header__content">
-      <a class="public-brand" href="{{ url_for('show_report_form') }}">{% include "components/brand_logo.html" %}Report Log <span>Internal workspace</span></a>
-      {% include "components/theme_toggle.html" %}
+  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <a class="inline-flex items-center gap-2 font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface" href="{{ url_for('show_report_form') }}">
+          <span class="w-6 h-6 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[13px] font-bold">R</span>
+          <span>Report Log</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label">Internal Workspace</span>
+        </a>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <button data-theme-toggle type="button" aria-label="Toggle theme" title="Toggle Light / Dark mode" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          <span class="sr-only">Toggle theme</span>
+        </button>
+      </div>
     </div>
   </header>
 {% endblock %}
 
 {% block content %}
-  <section class="report-card auth-card auth-card--login" aria-labelledby="login-title">
-    <div class="auth-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 21s7-3.3 7-9V5l-7-2-7 2v7c0 5.7 7 9 7 9Zm-3.2-9 2.1 2.1 4.4-4.4" /></svg></div>
-    <div class="eyebrow">Internal workspace</div>
-    <h1 id="login-title">Review reports</h1>
-    <p class="lead">Use your approved work email and we will send a one-time sign-in link.</p>
+  <div class="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-gutter-lg py-section">
+    <section aria-labelledby="login-title" class="w-full max-w-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
 
-    {% if sent %}
-      <div class="notice notice-success auth-notice" role="status">
-        <h2>Check your inbox</h2>
-        <p>If that email is approved, a sign-in link is on its way. The link expires shortly and can only be used once.</p>
-      </div>
-    {% elif error %}
-      <div class="error-summary" role="alert" tabindex="-1">
-        <h2>We could not sign you in</h2>
-        <p>{{ error }}</p>
-      </div>
-    {% endif %}
-
-    <form class="login-form" method="post" action="{{ url_for('request_login_link') }}" novalidate>
-      <div class="field-group auth-email-field">
-        <label for="email">Work email address</label>
-        <p id="email-help" class="helper">Use an email address that the team has approved for internal review access.</p>
-        <div class="auth-email-field__control">
-          <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
-          <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="{{ email }}" aria-describedby="email-help">
+      <!-- Header & Icon -->
+      <div class="flex flex-col items-center text-center gap-gutter-sm">
+        <div class="w-12 h-12 rounded-full bg-light-primary-container/10 dark:bg-dark-primary-container/20 text-light-primary dark:text-dark-primary flex items-center justify-center" aria-hidden="true">
+          <span class="material-symbols-outlined text-[24px]">shield</span>
+        </div>
+        <div>
+          <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider mb-1">
+            Internal Workspace
+          </div>
+          <h1 id="login-title" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+            Review reports
+          </h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+            Use your approved work email and we will send a one-time sign-in link.
+          </p>
         </div>
       </div>
-      <button class="submit-button" type="submit"><span class="button-label">Send sign-in link</span><span class="button-loading" aria-hidden="true">Sending…</span></button>
-    </form>
-    <p class="auth-security-note">Secure internal access. Unauthorised use is prohibited.</p>
-  </section>
+
+      {% if sent %}
+        <div class="p-gutter-md rounded bg-success-container border border-success text-on-success-container flex items-start gap-gutter-sm" role="status">
+          <span class="material-symbols-outlined text-[20px] text-success shrink-0 mt-0.5" aria-hidden="true">mark_email_read</span>
+          <div>
+            <h2 class="font-title text-title-md font-semibold">Check your inbox</h2>
+            <p class="font-body text-body-sm mt-0.5">If that email is approved, a sign-in link is on its way. The link expires shortly and can only be used once.</p>
+          </div>
+        </div>
+      {% elif error %}
+        <div class="p-gutter-md rounded bg-light-error-container border border-light-error text-light-on-error-container dark:bg-dark-error-container dark:border-dark-error dark:text-dark-on-error-container flex items-start gap-gutter-sm" role="alert" tabindex="-1">
+          <span class="material-symbols-outlined text-[20px] text-light-error dark:text-dark-error shrink-0 mt-0.5" aria-hidden="true">error</span>
+          <div>
+            <h2 class="font-title text-title-md font-semibold">We could not sign you in</h2>
+            <p class="font-body text-body-sm mt-0.5">{{ error }}</p>
+          </div>
+        </div>
+      {% endif %}
+
+      <!-- Sign In Form -->
+      <form class="login-form flex flex-col gap-gutter-lg" method="post" action="{{ url_for('request_login_link') }}" novalidate>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="email" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Work email address</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="material-symbols-outlined text-[18px]">mail</span>
+            </span>
+            <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="{{ email }}" placeholder="name@company.com" aria-describedby="email-help" class="w-full pl-10 pr-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+          </div>
+          <p id="email-help" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Use an email address approved in the access directory.</p>
+        </div>
+
+        <button class="submit-button w-full inline-flex items-center justify-center gap-1.5 px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity" type="submit">
+          <span class="material-symbols-outlined text-[18px]">send</span>
+          <span class="button-label">Send sign-in link</span>
+          <span class="button-loading hidden">Sending…</span>
+        </button>
+      </form>
+
+      <!-- Footer Security Note -->
+      <p class="font-body text-body-sm text-light-outline dark:text-dark-outline text-center pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+        Secure internal access. Unauthorised access attempts are monitored and recorded.
+      </p>
+
+    </section>
+  </div>
+
   <script nonce="{{ request.state.csp_nonce }}">
     (() => {
       const form = document.querySelector('.login-form');
       const button = form?.querySelector('.submit-button');
+      const label = button?.querySelector('.button-label');
+      const loading = button?.querySelector('.button-loading');
       form?.addEventListener('submit', () => {
-        form.classList.add('is-submitting');
-        if (button) button.disabled = true;
+        if (button) {
+          button.disabled = true;
+          button.classList.add('opacity-75');
+          if (label) label.classList.add('hidden');
+          if (loading) loading.classList.remove('hidden');
+        }
       });
     })();
   </script>

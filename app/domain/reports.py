@@ -81,6 +81,8 @@ class CreateReportCommand(BaseModel):
     reporter_contact: str | None = Field(default=None, max_length=254)
     source: ReportSource = ReportSource.EXTERNAL
     reporter_context: ReporterContext = Field(default_factory=ReporterContext)
+    tenant_id: UUID | None = None
+    project_id: UUID | None = None
 
     @field_validator("description", mode="before")
     @classmethod
@@ -103,6 +105,8 @@ class StoredReport(BaseModel):
     reporter_name: str | None = None
     reporter_contact: str | None = None
     reporter_context: ReporterContext = Field(default_factory=ReporterContext)
+    tenant_id: UUID | None = None
+    project_id: UUID | None = None
     submitted_at: datetime
     updated_at: datetime
 

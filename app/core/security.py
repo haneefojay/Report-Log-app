@@ -85,7 +85,11 @@ def _content_security_policy(csp_nonce: str, storage_origin: str | None) -> str:
             f"media-src 'self'{storage_source}",
             f"frame-src 'self'{storage_source}",
             "object-src 'none'",
-            f"script-src 'self' 'nonce-{csp_nonce}'",
-            "style-src 'self'",
+            (
+                f"script-src 'self' 'nonce-{csp_nonce}' "
+                "https://cdn.tailwindcss.com 'unsafe-eval'"
+            ),
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "font-src 'self' https://fonts.gstatic.com data:",
         )
     )

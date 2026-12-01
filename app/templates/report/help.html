@@ -1,42 +1,151 @@
 {% extends "base.html" %}
 
-{% block title %}Reporting and privacy information{% endblock %}
+{% block title %}How reporting works — Reporting and privacy information{% endblock %}
 
 {% block content %}
-  <section class="information-page" aria-labelledby="information-title">
-    <header class="information-hero">
-      <div class="eyebrow">Closed testing feedback</div>
-      <h1 id="information-title">Reporting and privacy information</h1>
-      <p class="lead">A few helpful details about what to include, how attachments work, and how Report Log handles your report.</p>
+  <div class="max-w-4xl mx-auto px-gutter-lg md:px-page-margin py-section pb-24 flex flex-col gap-gutter-xl">
+
+    <!-- Hero Header -->
+    <header class="pb-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider mb-1">
+        <span class="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
+        How reporting works · Closed testing feedback
+      </div>
+      <h1 id="information-title" class="font-headline text-display-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+        Reporting and privacy information
+      </h1>
+      <p class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 max-w-2xl">
+        A few helpful details about what to include, how attachments work, and how Report Log handles your feedback.
+      </p>
     </header>
 
-    <div class="information-layout">
-      <div class="information-content">
-        <section class="information-section" id="helpful-report" aria-labelledby="helpful-report-title">
-          <div class="information-section__heading"><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M9 12.5 11 14.5l4-5M7 4h10a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2Z" /></svg><div><h2 id="helpful-report-title">What makes a helpful report?</h2><p>The team can investigate faster when the report describes the experience clearly.</p></div></div>
-          <div class="helpful-grid">
-            <div class="helpful-card"><h3>Include when you can</h3><ul class="information-list"><li>What happened and what you expected to happen.</li><li>The screen or step where you noticed it.</li><li>A screenshot or short screen video when it helps explain the issue.</li></ul></div>
-            <div class="helpful-card helpful-card--tip"><h3>A useful starting point</h3><p>You do not need technical terms or a perfect reproduction. Your description is enough to send a report.</p></div>
+    <div class="flex flex-col gap-gutter-xl">
+
+      <!-- 1. What makes a helpful report? -->
+      <section id="helpful-report" aria-labelledby="helpful-report-title" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary">fact_check</span>
+          <div>
+            <h2 id="helpful-report-title" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">What makes a helpful report?</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">The team can investigate faster when the report describes the experience clearly.</p>
           </div>
-        </section>
+        </div>
 
-        <section class="information-section" id="attachments" aria-labelledby="attachments-title">
-          <div class="information-section__heading"><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M12.5 6.5 7.7 11.3a3.1 3.1 0 0 0 4.4 4.4l6.1-6.1a5.1 5.1 0 1 0-7.2-7.2l-6.5 6.5a7.1 7.1 0 0 0 10 10l4.5-4.5" /></svg><div><h2 id="attachments-title">Attachments</h2><p>Add visual evidence when it makes the report easier to understand.</p></div></div>
-          <div class="attachment-guidance"><div><span>Supported files</span><strong>JPEG, PNG, WebP, MP4, MOV, and PDF</strong></div><div><span>Per report</span><strong>Up to {{ max_attachments }} files</strong></div><div><span>File limits</span><strong>{{ max_attachment_megabytes }} MB each; {{ max_total_megabytes }} MB total</strong></div></div>
-        </section>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+          <div class="p-gutter-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+            <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Include when you can</h3>
+            <ul class="list-disc list-inside font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-1 mt-1">
+              <li>What happened and what you expected to happen.</li>
+              <li>The screen or step where you noticed it.</li>
+              <li>A screenshot or short screen video when it helps explain the issue.</li>
+            </ul>
+          </div>
 
-        <section class="information-section" id="privacy" aria-labelledby="privacy-title">
-          <div class="information-section__heading"><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M12 21s7-3.3 7-9V5l-7-2-7 2v7c0 5.7 7 9 7 9Zm-3.2-9 2.1 2.1 4.4-4.4" /></svg><div><h2 id="privacy-title">What we record and how we use it</h2><p>We collect only information that helps the team investigate and resolve feedback.</p></div></div>
-          <div class="privacy-content"><p>We store your report, any files you attach, the time it was submitted, and basic browser, operating-system, and display details. This helps the internal team investigate and resolve feedback.</p><p>Your report and attachments are private to authorised internal reviewers. They are not publicly listed or shared through a public link.</p><aside class="privacy-warning"><strong>Please keep sensitive information out of reports.</strong><span>Do not submit passwords, access codes, payment details, private customer information, or anything else you would not want the testing team to see. Add your name or contact details only if you are happy for the team to follow up.</span></aside></div>
-        </section>
+          <div class="p-gutter-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+            <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">A useful starting point</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              You do not need technical terms or a perfect reproduction. Your description is enough to send a report.
+            </p>
+          </div>
+        </div>
+      </section>
 
-        <section class="information-section" id="next-steps" aria-labelledby="next-title">
-          <div class="information-section__heading"><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M5 4v16M5 7h10l-2-2m2 2-2 2M5 17h10l-2-2m2 2-2 2" /></svg><div><h2 id="next-title">What happens next?</h2><p>Every submission has a persistent reference and stays available to the internal team.</p></div></div>
-          <ol class="next-steps-list"><li><span>1</span><div><h3>Your report is received</h3><p>After sending, you receive a reference to keep for any follow-up.</p></div></li><li><span>2</span><div><h3>The team reviews it</h3><p>New reports are reviewed on business days and recorded in the internal workspace.</p></div></li><li><span>3</span><div><h3>The outcome is tracked</h3><p>The team keeps the report’s status and history so it does not get lost.</p></div></li></ol>
-        </section>
+      <!-- 2. Attachments Guidance -->
+      <section id="attachments" aria-labelledby="attachments-title" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary">attach_file</span>
+          <div>
+            <h2 id="attachments-title" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Evidence &amp; Attachments</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Add visual evidence when it makes the report easier to understand.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <div class="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-outline dark:text-dark-outline">Supported Files</span>
+            <strong class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">JPEG, PNG, WebP, MP4, MOV, PDF</strong>
+          </div>
+          <div class="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-outline dark:text-dark-outline">Quantity Per Report</span>
+            <strong class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">Up to {{ max_attachments }} files</strong>
+          </div>
+          <div class="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-outline dark:text-dark-outline">File Size Limits</span>
+            <strong class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">{{ max_attachment_megabytes }} MB each; {{ max_total_megabytes }} MB total</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Privacy & Data Use -->
+      <section id="privacy" aria-labelledby="privacy-title" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary">shield</span>
+          <div>
+            <h2 id="privacy-title" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">What we record and how we use it</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">We collect only information that helps the team investigate and resolve feedback.</p>
+          </div>
+        </div>
+
+        <div class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-gutter-md">
+          <p>
+            We store your report, any files you attach, the time it was submitted, and basic browser, operating-system, and display details. This helps the internal team investigate and resolve feedback.
+          </p>
+          <p>
+            Your report and attachments are private to authorised internal reviewers. They are not publicly listed or shared through a public link.
+          </p>
+
+          <aside class="p-gutter-md rounded bg-warning-container/40 border border-warning text-on-warning-container flex items-start gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-warning shrink-0 mt-0.5" aria-hidden="true">warning</span>
+            <div class="font-body text-body-sm">
+              <strong class="block font-semibold">Please keep sensitive information out of reports.</strong>
+              Do not submit passwords, access codes, payment details, private customer information, or anything else you would not want the testing team to see. Add your name or contact details only if you are happy for the team to follow up.
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 4. Next Steps -->
+      <section id="next-steps" aria-labelledby="next-title" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary">route</span>
+          <div>
+            <h2 id="next-title" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">What happens next?</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Every submission has a persistent reference and stays available to the internal team.</p>
+          </div>
+        </div>
+
+        <ol class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+          <li class="p-gutter-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+            <span class="w-6 h-6 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-mono text-mono-sm flex items-center justify-center font-bold">1</span>
+            <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface mt-1">Your report is received</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">After sending, you receive a reference to keep for any follow-up.</p>
+          </li>
+          <li class="p-gutter-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+            <span class="w-6 h-6 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-mono text-mono-sm flex items-center justify-center font-bold">2</span>
+            <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface mt-1">The team reviews it</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">New reports are reviewed on business days and recorded in the internal workspace.</p>
+          </li>
+          <li class="p-gutter-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+            <span class="w-6 h-6 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-mono text-mono-sm flex items-center justify-center font-bold">3</span>
+            <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface mt-1">The outcome is tracked</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">The team keeps the report’s status and history so it does not get lost.</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- CTA Card -->
+      <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col sm:flex-row items-center justify-between gap-gutter-lg">
+        <div>
+          <h2 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Ready to share what you found?</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Only the description is required. Everything else is optional.</p>
+        </div>
+        <a class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-gutter-xl py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity shrink-0" href="{{ url_for('show_report_form') }}">
+          <span class="material-symbols-outlined text-[18px]">add</span>
+          <span>Send a report</span>
+        </a>
       </div>
+
     </div>
 
-    <div class="information-cta-panel"><div><h2>Ready to share what you found?</h2><p>Only the description is required. Everything else is optional.</p></div><a class="submit-button" href="{{ url_for('show_report_form') }}">Send a report</a></div>
-  </section>
+  </div>
 {% endblock %}

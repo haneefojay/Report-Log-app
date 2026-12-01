@@ -2,28 +2,100 @@
 
 {% block title %}Completing sign in{% endblock %}
 
-{% block content %}
-  <section class="report-card auth-card" aria-labelledby="callback-title">
-    <div class="eyebrow">Internal workspace</div>
-    <h1 id="callback-title">Completing sign in</h1>
-    <p class="lead" id="callback-message" role="status">Please wait while we securely confirm your sign-in link.</p>
-    <noscript>
-      <div class="error-summary" role="alert">
-        <h2>JavaScript is required for this sign-in link</h2>
-        <p>Please enable JavaScript and open the link again, or ask the team for support.</p>
+{% block header %}
+  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <a class="inline-flex items-center gap-2 font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface" href="{{ url_for('show_report_form') }}">
+          <span class="w-6 h-6 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[13px] font-bold">R</span>
+          <span>Report Log</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label">Internal Workspace</span>
+        </a>
       </div>
-    </noscript>
-  </section>
+      <div class="flex items-center gap-gutter-sm">
+        <button data-theme-toggle type="button" aria-label="Toggle theme" title="Toggle Light / Dark mode" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          <span class="sr-only">Toggle theme</span>
+        </button>
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <div class="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-gutter-lg py-section">
+    <section aria-labelledby="callback-title" class="w-full max-w-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+
+      <!-- Header & Icon -->
+      <div class="flex flex-col items-center text-center gap-gutter-sm">
+        <div id="callback-icon-wrap" class="w-12 h-12 rounded-full bg-light-primary-container/10 dark:bg-dark-primary-container/20 text-light-primary dark:text-dark-primary flex items-center justify-center" aria-hidden="true">
+          <span id="callback-icon" class="material-symbols-outlined text-[24px]">verified_user</span>
+        </div>
+        <div>
+          <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider mb-1">
+            Internal Workspace
+          </div>
+          <h1 id="callback-title" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+            Completing sign in
+          </h1>
+        </div>
+      </div>
+
+      <!-- Status / Error Message -->
+      <div id="callback-status-box" class="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-center">
+        <p id="callback-message" role="status" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Please wait while we securely confirm your sign-in link.
+        </p>
+      </div>
+
+      <noscript>
+        <div class="p-gutter-md rounded bg-light-error-container border border-light-error text-light-on-error-container dark:bg-dark-error-container dark:border-dark-error dark:text-dark-on-error-container flex items-start gap-gutter-sm" role="alert">
+          <span class="material-symbols-outlined text-[20px] text-light-error dark:text-dark-error shrink-0 mt-0.5" aria-hidden="true">error</span>
+          <div>
+            <h2 class="font-title text-title-md font-semibold">JavaScript is required for this sign-in link</h2>
+            <p class="font-body text-body-sm mt-0.5">Please enable JavaScript and open the link again, or ask the team for support.</p>
+          </div>
+        </div>
+      </noscript>
+
+      <!-- Recovery Action (revealed on error) -->
+      <div id="callback-recovery" class="hidden pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex justify-center">
+        <a href="{{ url_for('show_login') }}" class="inline-flex items-center justify-center gap-1.5 px-gutter-lg py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+          <span>Back to sign in</span>
+        </a>
+      </div>
+
+    </section>
+  </div>
 
   <script nonce="{{ request.state.csp_nonce }}">
     (() => {
       const message = document.getElementById('callback-message');
+      const statusBox = document.getElementById('callback-status-box');
+      const iconWrap = document.getElementById('callback-icon-wrap');
+      const icon = document.getElementById('callback-icon');
+      const recovery = document.getElementById('callback-recovery');
+
+      const showError = (text) => {
+        message.setAttribute('role', 'alert');
+        message.textContent = text;
+        message.className = 'font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container';
+        if (statusBox) {
+          statusBox.className = 'p-gutter-md rounded bg-light-error-container border border-light-error dark:bg-dark-error-container dark:border-dark-error text-center';
+        }
+        if (iconWrap) {
+          iconWrap.className = 'w-12 h-12 rounded-full bg-light-error-container dark:bg-dark-error-container text-light-error dark:text-dark-error flex items-center justify-center';
+        }
+        if (icon) icon.textContent = 'error';
+        if (recovery) recovery.classList.remove('hidden');
+      };
+
       const parameters = new URLSearchParams(window.location.hash.slice(1));
       const accessToken = parameters.get('access_token');
       const errorDescription = parameters.get('error_description');
       if (!accessToken) {
-        message.setAttribute('role', 'alert');
-        message.textContent = errorDescription || 'This sign-in link is invalid or has expired. Request a new link.';
+        showError(errorDescription || 'This sign-in link is invalid or has expired. Request a new link.');
         return;
       }
       fetch('{{ url_for('establish_session_from_fragment') }}', {
@@ -38,8 +110,7 @@
           window.location.replace(result.redirect_to);
         })
         .catch((error) => {
-          message.setAttribute('role', 'alert');
-          message.textContent = error.message;
+          showError(error.message);
         });
     })();
   </script>

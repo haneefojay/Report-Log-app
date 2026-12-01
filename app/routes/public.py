@@ -255,6 +255,9 @@ def _read_attachments(
             content = upload.file.read(upload_service.max_attachment_bytes + 1)
         finally:
             upload.file.close()
+        # Browsers send an empty file part when no file is selected.
+        if not (upload.filename or "").strip() and not content:
+            continue
         incoming.append(
             IncomingAttachment(
                 original_filename=upload.filename or "",

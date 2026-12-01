@@ -7,6 +7,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.core.config import Settings, get_settings
+from app.core.middleware import TenantContextMiddleware
 from app.core.security import SecurityHeadersMiddleware
 from app.core.supabase import create_server_supabase_client
 from app.routes.manage import router as manage_router
@@ -23,6 +24,7 @@ from app.services.management_auth import ManagementAuthenticationService
 from app.services.rate_limit import FixedWindowRateLimiter
 from app.services.report_service import InMemoryReportRepository, ReportService
 from app.services.supabase_reports import SupabaseReportRepository
+from app.services.tenant_service import InMemoryTenantRepository, TenantService
 from app.web import static_files
 
 
@@ -31,6 +33,7 @@ def create_app(
     *,
     report_service: ReportService | None = None,
     attachment_storage: AttachmentStorage | None = None,
+    tenant_service: TenantService | None = None,
     public_rate_limiter: FixedWindowRateLimiter | None = None,
     management_login_rate_limiter: FixedWindowRateLimiter | None = None,
 ) -> FastAPI:
@@ -64,10 +67,12 @@ def create_app(
         https_only=app_settings.app_environment == "production",
     )
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(TenantContextMiddleware)
     _configure_public_submission_services(
         app,
         report_service=report_service,
         attachment_storage=attachment_storage,
+        tenant_service=tenant_service,
         public_rate_limiter=public_rate_limiter,
         management_login_rate_limiter=management_login_rate_limiter,
     )
@@ -83,10 +88,15 @@ def _configure_public_submission_services(
     *,
     report_service: ReportService | None,
     attachment_storage: AttachmentStorage | None,
+    tenant_service: TenantService | None,
     public_rate_limiter: FixedWindowRateLimiter | None,
     management_login_rate_limiter: FixedWindowRateLimiter | None,
 ) -> None:
     settings: Settings = app.state.settings
+    if tenant_service is None:
+        tenant_repository = InMemoryTenantRepository()
+        tenant_service = TenantService(tenant_repository)
+    app.state.tenant_service = tenant_service
     if report_service is None:
         if settings.has_supabase_configuration:
             client = create_server_supabase_client(settings)

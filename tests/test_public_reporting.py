@@ -86,6 +86,35 @@ def test_valid_report_redirects_to_a_private_acknowledgement(
     assert stored_report.reporter_context.viewport_width == 390
 
 
+def test_empty_browser_file_part_is_ignored_on_submit(client: TestClient) -> None:
+    boundary = "----ReportLogTestBoundary"
+    body = (
+        f"--{boundary}\r\n"
+        'Content-Disposition: form-data; name="description"\r\n\r\n'
+        "Report sent from browser without attachments.\r\n"
+        f"--{boundary}\r\n"
+        'Content-Disposition: form-data; name="attachments"; filename=""\r\n'
+        "Content-Type: application/octet-stream\r\n\r\n"
+        "\r\n"
+        f"--{boundary}--\r\n"
+    ).encode()
+
+    response = client.post(
+        "/report",
+        content=body,
+        headers={"content-type": f"multipart/form-data; boundary={boundary}"},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    assert re.fullmatch(
+        r"/report/thanks/RPT-\d{8}-[A-Z0-9]{8}",
+        urlparse(response.headers["location"]).path,
+    )
+    assert len(client.app.state.report_repository.reports) == 1
+    assert not client.app.state.report_repository.attachments
+
+
 def test_valid_screenshot_is_stored_privately_with_report_metadata(
     client: TestClient,
 ) -> None:

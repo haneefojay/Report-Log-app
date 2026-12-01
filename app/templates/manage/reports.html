@@ -1,93 +1,250 @@
 {% extends "base.html" %}
 
-{% block title %}Report queue{% endblock %}
+{% block title %}Report Queue — Internal Workspace{% endblock %}
 
 {% block header %}
-  <header class="manage-header">
-    <div class="manage-header__content">
-      <a class="brand" href="{{ url_for('manage_reports') }}">{% include "components/brand_logo.html" %}Report Log<span>Workspace</span></a>
-      <div class="account-actions">
-        {% if is_administrator %}<a class="manage-nav-link" href="{{ url_for('manage_access_directory') }}">Access directory</a>{% endif %}
-        {% include "components/theme_toggle.html" %}
-        <span class="account-name">{{ current_user.display_name }}</span>
-        <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-button" type="submit">Sign out</button></form>
+  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
+      <!-- Left: Workspace Context -->
+      <div class="flex items-center gap-gutter-md min-w-0">
+        <a class="inline-flex items-center gap-2 font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface shrink-0" href="{{ url_for('manage_reports') }}">
+          <span class="w-6 h-6 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[13px] font-bold">R</span>
+          <span class="hidden sm:inline">Report Log</span>
+        </a>
+
+        <span class="hidden sm:inline-block h-4 w-px bg-light-outline-variant dark:bg-dark-outline-variant" aria-hidden="true"></span>
+
+        <nav aria-label="Workspace context" class="flex items-center gap-gutter-sm min-w-0">
+          <div class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="w-4 h-4 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm flex items-center justify-center" aria-hidden="true">O</span>
+            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Organization</span>
+          </div>
+          <span class="text-light-outline dark:text-dark-outline font-body text-body-sm" aria-hidden="true">/</span>
+          <div class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">inbox</span>
+            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Report Queue</span>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Right: User Identity, Access Directory, Theme Toggle, Sign Out -->
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        {% if is_administrator %}
+          <a href="{{ url_for('manage_access_directory') }}" class="hidden md:inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors text-label-md font-label">
+            <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">group</span>
+            <span>Directory</span>
+          </a>
+        {% endif %}
+
+        <div class="hidden md:flex items-center gap-gutter-sm px-gutter-sm py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low">
+          <div class="w-6 h-6 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center font-label text-label-sm" aria-hidden="true">{{ current_user.display_name[:2]|upper }}</div>
+          <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">{{ current_user.display_name }}</span>
+          <span class="px-1.5 py-0.5 rounded-sm bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">{{ current_user.role|humanize }}</span>
+        </div>
+
+        <button data-theme-toggle type="button" aria-label="Toggle theme" title="Toggle Light / Dark mode" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          <span class="sr-only">Toggle theme</span>
+        </button>
+
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors font-label text-label-md">
+            <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">logout</span>
+            <span class="hidden sm:inline">Sign Out</span>
+          </button>
+        </form>
       </div>
     </div>
   </header>
 {% endblock %}
 
 {% block content %}
-  <section class="manage-page" aria-labelledby="queue-title">
-    <div class="manage-intro">
+  <div class="max-w-[1440px] w-full mx-auto px-gutter-lg md:px-page-margin py-gutter-xl pb-24 flex flex-col gap-gutter-xl">
+
+    <!-- Intro Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg pb-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant">
       <div>
-        <div class="eyebrow">Internal workspace</div>
-        <h1 id="queue-title">Report queue</h1>
-        <p class="lead">{{ unresolved_count }} unresolved {{ 'report' if unresolved_count == 1 else 'reports' }}. Unresolved includes New, Reviewing, In Progress, Cannot Reproduce, and Deferred.</p>
+        <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider mb-1">
+          <span class="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
+          Internal Workspace
+        </div>
+        <h1 id="queue-title" class="font-headline text-display-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          Report Queue
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 max-w-2xl">
+          <strong class="text-light-on-surface dark:text-dark-on-surface">{{ unresolved_count }}</strong> unresolved {{ 'report' if unresolved_count == 1 else 'reports' }} needing review. Unresolved includes New, Reviewing, In Progress, Cannot Reproduce, and Deferred.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <a href="{{ url_for('show_report_form') }}" target="_blank" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors font-label text-label-md">
+          <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+          <span>Public Reporter Form</span>
+        </a>
       </div>
     </div>
 
-    <nav class="summary-grid" aria-label="Report status summary">
+    <!-- Status Metric Grid -->
+    <nav class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-gutter-sm" aria-label="Report status summary">
       {% for status in statuses %}
-        <a class="summary-card" href="{{ url_for('manage_reports') }}?status={{ status.value }}">
-          <span>{{ status|humanize }}</span>
-          <strong>{{ counts[status] }}</strong>
-          <span class="sr-only">View {{ status|humanize }} reports</span>
+        {% set is_active = (selected_status == status.value) %}
+        {% set status_val = status.value %}
+        <a href="{{ url_for('manage_reports') }}?status={{ status.value }}" class="p-gutter-md rounded-md border {% if is_active %}border-light-primary dark:border-dark-primary bg-light-primary-container/10 dark:bg-dark-primary-container/20 ring-1 ring-light-primary dark:ring-dark-primary{% else %}border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container{% endif %} transition-all flex flex-col gap-1">
+          <div class="flex items-center justify-between">
+            <span class="w-2 h-2 rounded-full {% if status_val in ['resolved', 'closed'] %}bg-success{% elif status_val in ['new', 'in_progress', 'reviewing'] %}bg-info{% else %}bg-warning{% endif %}"></span>
+            <strong class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ counts[status] }}</strong>
+          </div>
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" title="{{ status|humanize }}">{{ status|humanize }}</span>
         </a>
       {% endfor %}
     </nav>
 
-    <section class="filter-panel" aria-labelledby="filter-title">
-      <h2 id="filter-title">Find reports</h2>
-      <form class="filter-form" method="get" action="{{ url_for('manage_reports') }}">
-        <div>
-          <label for="search">Search</label>
-          <input id="search" name="search" type="search" maxlength="250" value="{{ search }}" placeholder="Reference, description, notes, or reporter">
+    <!-- Filter Card -->
+    <section aria-labelledby="filter-heading" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg">
+      <form class="filter-form grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-end" method="get" action="{{ url_for('manage_reports') }}">
+        <div class="md:col-span-5 flex flex-col gap-1">
+          <label for="search" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Search keywords</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="material-symbols-outlined text-[16px]">search</span>
+            </span>
+            <input id="search" name="search" type="search" maxlength="250" value="{{ search }}" placeholder="Reference, title, notes, or reporter..." class="w-full pl-9 pr-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-body text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+          </div>
         </div>
-        <div>
-          <label for="status">Status</label>
-          <select id="status" name="status">
+
+        <div class="md:col-span-3 flex flex-col gap-1">
+          <label for="status" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Status filter</label>
+          <select id="status" name="status" class="w-full py-1.5 px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-body text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
             <option value="">All statuses</option>
-            {% for status in statuses %}<option value="{{ status.value }}" {% if selected_status == status.value %}selected{% endif %}>{{ status|humanize }}</option>{% endfor %}
+            {% for status in statuses %}
+              <option value="{{ status.value }}" {% if selected_status == status.value %}selected{% endif %}>{{ status|humanize }}</option>
+            {% endfor %}
           </select>
         </div>
-        <div>
-          <label for="report_type">Type</label>
-          <select id="report_type" name="report_type">
+
+        <div class="md:col-span-2 flex flex-col gap-1">
+          <label for="report_type" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Type</label>
+          <select id="report_type" name="report_type" class="w-full py-1.5 px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-body text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
             <option value="">All types</option>
-            {% for report_type in report_types %}<option value="{{ report_type.value }}" {% if selected_type == report_type.value %}selected{% endif %}>{{ report_type|humanize }}</option>{% endfor %}
+            {% for report_type in report_types %}
+              <option value="{{ report_type.value }}" {% if selected_type == report_type.value %}selected{% endif %}>{{ report_type|humanize }}</option>
+            {% endfor %}
           </select>
         </div>
-        <button class="filter-button" type="submit"><span class="button-label">Apply filters</span><span class="button-loading" aria-hidden="true">Applying…</span></button>
+
+        <div class="md:col-span-2 flex items-center gap-gutter-sm">
+          <button class="filter-button flex-1 inline-flex items-center justify-center gap-1.5 px-gutter-md py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm hover:opacity-95 transition-opacity" type="submit">
+            <span class="material-symbols-outlined text-[16px]">filter_list</span>
+            <span class="button-label">Apply</span>
+            <span class="button-loading hidden">Filtering…</span>
+          </button>
+          {% if search or selected_status or selected_type %}
+            <a href="{{ url_for('manage_reports') }}" class="inline-flex items-center justify-center p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface" title="Clear all filters">
+              <span class="material-symbols-outlined text-[16px]">close</span>
+            </a>
+          {% endif %}
+        </div>
       </form>
     </section>
 
-    <section class="report-list-section" aria-labelledby="report-list-title">
-      <div class="list-heading"><h2 id="report-list-title">{{ reports|length }} matching {{ 'report' if reports|length == 1 else 'reports' }}</h2></div>
+    <!-- Reports Table / List Section -->
+    <section aria-labelledby="report-list-heading" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low overflow-hidden flex flex-col">
+      <header class="px-gutter-xl py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm bg-light-surface-container-low/50 dark:bg-dark-surface-container/50">
+        <h2 id="report-list-heading" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+          {{ reports|length }} matching {{ 'report' if reports|length == 1 else 'reports' }}
+        </h2>
+        {% if search or selected_status or selected_type %}
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Filters active</span>
+        {% endif %}
+      </header>
+
       {% if reports %}
-        <ol class="report-list">
+        <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
           {% for report in reports %}
-            <li>
-              <a class="report-row" href="{{ url_for('manage_report_detail', reference=report.reference) }}">
-                <span class="report-reference">{{ report.reference }}</span>
-                <span class="report-copy"><strong>{{ report.description }}</strong><small><span class="report-type-tag">{{ report.report_type|humanize }}</span>{% if report.reporter_name %}<span>{{ report.reporter_name }}</span>{% endif %}</small></span>
-                <span class="status-badge status-{{ report.status.value }}">{{ report.status|humanize }}</span>
-                <span class="report-meta">Updated {{ report.updated_at|datetime }}{% if report.attachment_count %}<span class="attachment-count">{{ report.attachment_count }} attachment{{ '' if report.attachment_count == 1 else 's' }}</span>{% endif %}</span>
-              </a>
-            </li>
+            {% set status_val = report.status.value %}
+            <a href="{{ url_for('manage_report_detail', reference=report.reference) }}" class="group block p-gutter-lg hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+
+                <!-- Left: Reference + Title + Type + Reporter -->
+                <div class="flex-1 min-w-0 flex flex-col gap-1">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary font-medium tabular-nums">{{ report.reference }}</span>
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[12px]">
+                        {% if report.report_type.value == 'bug' %}bug_report
+                        {% elif report.report_type.value == 'suggestion' %}lightbulb
+                        {% elif report.report_type.value == 'improvement' %}trending_up
+                        {% else %}feedback{% endif %}
+                      </span>
+                      <span>{{ report.report_type|humanize }}</span>
+                    </span>
+                    {% if report.reporter_name %}
+                      <span class="font-label text-label-sm text-light-outline dark:text-dark-outline">by {{ report.reporter_name }}</span>
+                    {% endif %}
+                  </div>
+                  <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors truncate">
+                    {{ report.description }}
+                  </h3>
+                </div>
+
+                <!-- Right: Status Badge + Timestamp + Attachments -->
+                <div class="flex items-center gap-gutter-md shrink-0">
+                  {% if report.attachment_count %}
+                    <span class="inline-flex items-center gap-1 font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" title="{{ report.attachment_count }} attachment(s)">
+                      <span class="material-symbols-outlined text-[14px]">attach_file</span>
+                      <span>{{ report.attachment_count }}</span>
+                    </span>
+                  {% endif %}
+
+                  <span class="inline-flex items-center gap-1.5 px-gutter-sm py-0.5 rounded-full {% if status_val in ['resolved', 'closed'] %}bg-success-container text-on-success-container{% elif status_val in ['new', 'in_progress', 'reviewing'] %}bg-info-container text-on-info-container{% else %}bg-warning-container text-on-warning-container{% endif %}">
+                    <span class="w-1.5 h-1.5 rounded-full {% if status_val in ['resolved', 'closed'] %}bg-success{% elif status_val in ['new', 'in_progress', 'reviewing'] %}bg-info{% else %}bg-warning{% endif %}"></span>
+                    <span class="font-label text-label-sm">{{ report.status|humanize }}</span>
+                  </span>
+
+                  <span class="hidden sm:inline-block font-mono text-mono-sm text-light-outline dark:text-dark-outline tabular-nums w-28 text-right">
+                    {{ report.updated_at|datetime }}
+                  </span>
+
+                  <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline group-hover:text-light-on-surface dark:group-hover:text-dark-on-surface transition-colors">
+                    chevron_right
+                  </span>
+                </div>
+
+              </div>
+            </a>
           {% endfor %}
-        </ol>
+        </div>
       {% else %}
-        <div class="empty-state"><h2>No reports match these filters</h2><p>Try removing a filter or searching with different wording.</p><a class="secondary-link" href="{{ url_for('manage_reports') }}">Clear filters</a></div>
+        <!-- Empty Results State -->
+        <div class="p-gutter-xl text-center flex flex-col items-center justify-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[36px] text-light-outline dark:text-dark-outline" aria-hidden="true">search_off</span>
+          <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">No reports match these filters</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-sm">
+            Try adjusting your search query, or clear your status and type filters to see all reports.
+          </p>
+          <a href="{{ url_for('manage_reports') }}" class="mt-2 inline-flex items-center gap-1 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors">
+            Clear filters
+          </a>
+        </div>
       {% endif %}
     </section>
-  </section>
+
+  </div>
+
   <script nonce="{{ request.state.csp_nonce }}">
     (() => {
       const form = document.querySelector('.filter-form');
       const button = form?.querySelector('.filter-button');
+      const label = button?.querySelector('.button-label');
+      const loading = button?.querySelector('.button-loading');
       form?.addEventListener('submit', () => {
-        form.classList.add('is-submitting');
-        if (button) button.disabled = true;
+        if (button) {
+          button.disabled = true;
+          button.classList.add('opacity-75');
+          if (label) label.classList.add('hidden');
+          if (loading) loading.classList.remove('hidden');
+        }
       });
     })();
   </script>
