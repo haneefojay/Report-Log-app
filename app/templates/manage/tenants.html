@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Tenants &amp; Landlord Overview{% endblock %}
+
+{% block header %}
+  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md min-w-0">
+        <a href="{{ url_for('manage_reports') }}" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors shrink-0">
+          <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">arrow_back</span>
+          <span class="font-label text-label-lg">Report Queue</span>
+        </a>
+
+        <span class="hidden sm:inline-block h-4 w-px bg-light-outline-variant dark:bg-dark-outline-variant" aria-hidden="true"></span>
+
+        <nav aria-label="Workspace context" class="hidden sm:flex items-center gap-gutter-sm min-w-0">
+          <div class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="w-4 h-4 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm flex items-center justify-center" aria-hidden="true">L</span>
+            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Landlord Console</span>
+          </div>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        {% include "components/manage_nav_actions.html" %}
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <div class="max-w-[1440px] w-full mx-auto px-gutter-lg md:px-page-margin py-gutter-xl pb-24 flex flex-col gap-gutter-xl">
+
+    <!-- Intro Header -->
+    <div class="pb-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider mb-1">
+        <span class="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
+        Software Administrator · Landlord
+      </div>
+      <h1 id="tenants-title" class="font-headline text-display-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+        Organizations &amp; Tenants
+      </h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 max-w-2xl">
+        Monitor every tenant organization across the platform, provision new organizations, and switch into any organization workspace to inspect or edit its settings.
+      </p>
+    </div>
+
+    {% if error %}
+      <div class="p-gutter-lg rounded-md border border-light-error bg-light-error-container text-light-on-error-container dark:border-dark-error dark:bg-dark-error-container dark:text-dark-on-error-container" role="alert" tabindex="-1">
+        <h2 class="font-title text-title-md font-semibold">Tenant action could not be completed</h2>
+        <p class="font-body text-body-md mt-1">{{ error }}</p>
+      </div>
+    {% endif %}
+
+    {% if notice %}
+      <div class="p-gutter-lg rounded-md border border-success bg-success-container text-on-success-container" role="status">
+        <p class="font-body text-body-md font-medium">{{ notice }}</p>
+      </div>
+    {% endif %}
+
+    <!-- Platform Totals Grid -->
+    <section aria-label="Platform metrics" class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md">
+      <div class="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex flex-col gap-1">
+        <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">Organizations</span>
+        <strong class="font-mono text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ totals.organizations }}</strong>
+      </div>
+      <div class="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex flex-col gap-1">
+        <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">Projects</span>
+        <strong class="font-mono text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ totals.projects }}</strong>
+      </div>
+      <div class="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex flex-col gap-1">
+        <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">Memberships</span>
+        <strong class="font-mono text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ totals.members }}</strong>
+      </div>
+      <div class="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex flex-col gap-1">
+        <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">Tenant Reports</span>
+        <strong class="font-mono text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ totals.reports }}</strong>
+      </div>
+    </section>
+
+    <!-- Two column split: Create Org on left, Tenants List on right -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+      <!-- Create Organization Card (4/12) -->
+      <section aria-labelledby="create-org-heading" class="lg:col-span-4 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg">
+        <header class="flex items-center gap-gutter-sm pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">add_business</span>
+          <h2 id="create-org-heading" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Create Organization</h2>
+        </header>
+
+        <form class="flex flex-col gap-gutter-md" method="post" action="{{ url_for('create_tenant_organization') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+          <div class="flex flex-col gap-1">
+            <label for="org-name" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Organization name <span class="text-light-error dark:text-dark-error">*</span></label>
+            <input id="org-name" name="name" type="text" required maxlength="160" placeholder="Acme Corp" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="org-slug" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">URL slug <span class="text-light-error dark:text-dark-error">*</span></label>
+            <input id="org-slug" name="slug" type="text" required minlength="2" maxlength="64" pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$" placeholder="acme-corp" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2 font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Lowercase letters, numbers, and single hyphens only.</p>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="org-owner" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Owner email</label>
+            <input id="org-owner" name="owner_email" type="email" maxlength="254" value="{{ current_user.email }}" placeholder="owner@company.com" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Assigned the Owner role automatically.</p>
+          </div>
+
+          <button class="w-full inline-flex items-center justify-center gap-1.5 px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity mt-2" type="submit">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span>Create Organization</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Organizations List Panel (8/12) -->
+      <section aria-labelledby="org-list-heading" class="lg:col-span-8 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">domain</span>
+            <h2 id="org-list-heading" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">All Organizations</h2>
+          </div>
+          <span class="font-mono text-mono-sm text-light-outline dark:text-dark-outline">{{ organizations|length }} total</span>
+        </header>
+
+        {% if organizations %}
+          <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border border-light-outline-variant dark:border-dark-outline-variant rounded-md overflow-hidden">
+            {% for org in organizations %}
+              <div class="p-gutter-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <div class="w-9 h-9 rounded bg-light-primary-container/15 dark:bg-dark-primary-container/30 text-light-primary dark:text-dark-primary flex items-center justify-center font-display text-title-md shrink-0">
+                    {{ org.name[:2]|upper }}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-gutter-sm flex-wrap">
+                      <strong class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">{{ org.name }}</strong>
+                      <span class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ org.slug }}</span>
+                    </div>
+                    <div class="flex items-center gap-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 flex-wrap">
+                      <span>{{ org.project_count }} {{ 'project' if org.project_count == 1 else 'projects' }}</span>
+                      <span>·</span>
+                      <span>{{ org.member_count }} {{ 'member' if org.member_count == 1 else 'members' }}</span>
+                      <span>·</span>
+                      <span>{{ org.report_count }} {{ 'report' if org.report_count == 1 else 'reports' }}</span>
+                      <span>·</span>
+                      <span class="font-mono text-mono-sm">Created {{ org.created_at|datetime }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <form method="post" action="{{ url_for('select_tenant_organization', tenant_id=org.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="next_path" value="/manage/organization">
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md transition-colors">
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+                      <span>Settings</span>
+                    </button>
+                  </form>
+                  <form method="post" action="{{ url_for('select_tenant_organization', tenant_id=org.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="next_path" value="/manage/reports">
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity">
+                      <span>Open Queue</span>
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+                    </button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="py-12 text-center flex flex-col items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[36px] text-light-outline dark:text-dark-outline" aria-hidden="true">domain_disabled</span>
+            <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">No organizations created yet</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-sm">
+              Create your first organization on the left to start organizing projects, members, and tenant settings.
+            </p>
+          </div>
+        {% endif %}
+      </section>
+
+    </div>
+  </div>
+{% endblock %}

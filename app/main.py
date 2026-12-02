@@ -24,7 +24,11 @@ from app.services.management_auth import ManagementAuthenticationService
 from app.services.rate_limit import FixedWindowRateLimiter
 from app.services.report_service import InMemoryReportRepository, ReportService
 from app.services.supabase_reports import SupabaseReportRepository
-from app.services.tenant_service import InMemoryTenantRepository, TenantService
+from app.services.tenant_service import (
+    InMemoryTenantRepository,
+    SupabaseTenantRepository,
+    TenantService,
+)
 from app.web import static_files
 
 
@@ -93,10 +97,6 @@ def _configure_public_submission_services(
     management_login_rate_limiter: FixedWindowRateLimiter | None,
 ) -> None:
     settings: Settings = app.state.settings
-    if tenant_service is None:
-        tenant_repository = InMemoryTenantRepository()
-        tenant_service = TenantService(tenant_repository)
-    app.state.tenant_service = tenant_service
     if report_service is None:
         if settings.has_supabase_configuration:
             client = create_server_supabase_client(settings)
@@ -109,6 +109,19 @@ def _configure_public_submission_services(
             report_service = ReportService(repository)
             attachment_storage = attachment_storage or InMemoryAttachmentStorage()
         app.state.report_repository = repository
+
+    if tenant_service is None:
+        supabase_client = getattr(app.state, "supabase_client", None)
+        if supabase_client is not None:
+            tenant_repository = SupabaseTenantRepository(supabase_client)
+        elif settings.has_supabase_configuration:
+            client = create_server_supabase_client(settings)
+            app.state.supabase_client = client
+            tenant_repository = SupabaseTenantRepository(client)
+        else:
+            tenant_repository = InMemoryTenantRepository()
+        tenant_service = TenantService(tenant_repository)
+    app.state.tenant_service = tenant_service
 
     app.state.report_service = report_service
     app.state.attachment_upload_service = AttachmentUploadService(

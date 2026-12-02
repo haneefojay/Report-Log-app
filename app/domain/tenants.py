@@ -4,12 +4,23 @@ import re
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
+from urllib.parse import urlparse
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 _SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
+
+def _normalise_slug(value: str, label: str) -> str:
+    normalised = value.strip().lower()
+    if not _SLUG_PATTERN.match(normalised):
+        raise ValueError(
+            f"{label} slug must contain only lowercase letters, "
+            "numbers, and single hyphens."
+        )
+    return normalised
 
 
 class TenantRole(StrEnum):
@@ -47,6 +58,14 @@ class Organization(BaseModel):
     updated_at: datetime
 
 
+class OrganizationOverview(Organization):
+    """Organization summary with aggregate counts for landlord & switcher views."""
+
+    project_count: int = Field(default=0, ge=0)
+    member_count: int = Field(default=0, ge=0)
+    report_count: int = Field(default=0, ge=0)
+
+
 class Project(BaseModel):
     """A specific platform or product under test within an organization."""
 
@@ -71,7 +90,7 @@ class TenantMembership(BaseModel):
 
     id: UUID
     tenant_id: UUID
-    user_id: UUID
+    user_id: UUID | None = None
     email: str
     display_name: str | None = None
     role: TenantRole
@@ -109,13 +128,30 @@ class CreateOrganizationCommand(BaseModel):
     @field_validator("slug")
     @classmethod
     def validate_slug(cls, value: str) -> str:
-        normalised = value.strip().lower()
-        if not _SLUG_PATTERN.match(normalised):
-            raise ValueError(
-                "Organization slug must contain only lowercase letters, "
-                "numbers, and single hyphens."
-            )
-        return normalised
+        return _normalise_slug(value, "Organization")
+
+
+class UpdateOrganizationCommand(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=160)
+    slug: str = Field(min_length=2, max_length=64)
+    logo_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("slug")
+    @classmethod
+    def validate_slug(cls, value: str) -> str:
+        return _normalise_slug(value, "Organization")
+
+    @field_validator("logo_url")
+    @classmethod
+    def validate_logo_url(cls, value: str | None) -> str | None:
+        if not value:
+            return None
+        parsed = urlparse(value)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("Logo URL must be a valid http:// or https:// URL.")
+        return value
 
 
 class CreateProjectCommand(BaseModel):
@@ -129,13 +165,11 @@ class CreateProjectCommand(BaseModel):
     @field_validator("slug")
     @classmethod
     def validate_slug(cls, value: str) -> str:
-        normalised = value.strip().lower()
-        if not _SLUG_PATTERN.match(normalised):
-            raise ValueError(
-                "Project slug must contain only lowercase letters, "
-                "numbers, and single hyphens."
-            )
-        return normalised
+        return _normalise_slug(value, "Project")
+
+
+class UpdateProjectCommand(CreateProjectCommand):
+    """Command for updating an existing project under an organization."""
 
 
 class InviteMemberCommand(BaseModel):
@@ -143,6 +177,7 @@ class InviteMemberCommand(BaseModel):
 
     email: str = Field(min_length=3, max_length=254)
     role: TenantRole = TenantRole.VIEWER
+    display_name: str | None = Field(default=None, max_length=160)
 
     @field_validator("email")
     @classmethod

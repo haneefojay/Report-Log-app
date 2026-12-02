@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+
+{% block title %}Organization Settings{% endblock %}
+
+{% block header %}
+  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md min-w-0">
+        <a href="{{ url_for('manage_reports') }}" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors shrink-0">
+          <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">arrow_back</span>
+          <span class="font-label text-label-lg">Report Queue</span>
+        </a>
+
+        <span class="hidden sm:inline-block h-4 w-px bg-light-outline-variant dark:bg-dark-outline-variant" aria-hidden="true"></span>
+
+        <nav aria-label="Workspace context" class="hidden sm:flex items-center gap-gutter-sm min-w-0">
+          <div class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="w-4 h-4 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm flex items-center justify-center" aria-hidden="true">O</span>
+            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">{{ active_org.name if active_org else 'Organization' }}</span>
+          </div>
+          <span class="text-light-outline dark:text-dark-outline font-body text-body-sm" aria-hidden="true">/</span>
+          <div class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">tune</span>
+            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Settings</span>
+          </div>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        {% include "components/manage_nav_actions.html" %}
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <div class="max-w-[1440px] w-full mx-auto px-gutter-lg md:px-page-margin py-gutter-xl pb-24 flex flex-col gap-gutter-xl">
+
+    <!-- Intro + Switcher Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg pb-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant">
+      <div>
+        <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider mb-1">
+          <span class="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
+          Organization Workspace
+        </div>
+        <h1 id="org-settings-title" class="font-headline text-display-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          {{ active_org.name if active_org else 'Organization Settings' }}
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 max-w-2xl">
+          Manage your organization profile, projects under test, and organization team memberships.
+        </p>
+      </div>
+
+      {% if available_orgs|length > 1 %}
+        <form method="post" action="{{ url_for('switch_organization') }}" class="flex items-end gap-gutter-sm shrink-0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="next_path" value="/manage/organization">
+          <div class="flex flex-col gap-1">
+            <label for="org-switcher" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Switch organization</label>
+            <select id="org-switcher" name="org_slug" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+              {% for org in available_orgs %}
+                <option value="{{ org.slug }}" {% if active_org and org.id == active_org.id %}selected{% endif %}>{{ org.name }} ({{ org.slug }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-md transition-colors">
+            Switch
+          </button>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if error %}
+      <div class="p-gutter-lg rounded-md border border-light-error bg-light-error-container text-light-on-error-container dark:border-dark-error dark:bg-dark-error-container dark:text-dark-on-error-container" role="alert" tabindex="-1">
+        <h2 class="font-title text-title-md font-semibold">Could not save changes</h2>
+        <p class="font-body text-body-md mt-1">{{ error }}</p>
+      </div>
+    {% endif %}
+
+    {% if notice %}
+      <div class="p-gutter-lg rounded-md border border-success bg-success-container text-on-success-container" role="status">
+        <p class="font-body text-body-md font-medium">{{ notice }}</p>
+      </div>
+    {% endif %}
+
+    {% if not active_org %}
+      <section class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+        <span class="material-symbols-outlined text-[40px] text-light-outline dark:text-dark-outline" aria-hidden="true">corporate_fare</span>
+        <h2 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">No organization assigned yet</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">
+          {% if is_administrator %}
+            You haven't created any organizations yet. Open the Landlord Console to provision your first organization.
+          {% else %}
+            Ask your instance administrator or organization owner to add you to an organization.
+          {% endif %}
+        </p>
+        {% if is_administrator %}
+          <a href="{{ url_for('manage_tenants') }}" class="inline-flex items-center gap-1.5 px-gutter-lg py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">domain</span>
+            <span>Open Landlord Console</span>
+          </a>
+        {% endif %}
+      </section>
+    {% else %}
+      {% if not can_edit_org %}
+        <div class="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-body-sm flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+          <span>View-only mode: only an Organization Owner, Admin, or Instance Administrator can modify settings.</span>
+        </div>
+      {% endif %}
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- Left Column: Organization Profile (5/12) -->
+        <section aria-labelledby="org-profile-heading" class="lg:col-span-5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg">
+          <header class="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">edit_square</span>
+              <h2 id="org-profile-heading" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Organization Profile</h2>
+            </div>
+            {% if membership %}
+              <span class="px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">{{ membership.role|humanize }}</span>
+            {% elif is_administrator %}
+              <span class="px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Landlord</span>
+            {% endif %}
+          </header>
+
+          <form class="flex flex-col gap-gutter-md" method="post" action="{{ url_for('update_organization_settings') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div class="flex flex-col gap-1">
+              <label for="edit-org-name" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Organization name <span class="text-light-error dark:text-dark-error">*</span></label>
+              <input id="edit-org-name" name="name" type="text" required maxlength="160" value="{{ active_org.name }}" {% if not can_edit_org %}disabled{% endif %} class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface disabled:opacity-60">
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="edit-org-slug" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">URL slug <span class="text-light-error dark:text-dark-error">*</span></label>
+              <input id="edit-org-slug" name="slug" type="text" required minlength="2" maxlength="64" pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$" value="{{ active_org.slug }}" {% if not can_edit_org %}disabled{% endif %} class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2 font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface disabled:opacity-60">
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <label for="edit-org-logo" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Logo URL</label>
+                <span class="font-label text-label-sm text-light-outline dark:text-dark-outline">Optional</span>
+              </div>
+              <input id="edit-org-logo" name="logo_url" type="url" maxlength="500" value="{{ active_org.logo_url or '' }}" placeholder="https://example.com/logo.png" {% if not can_edit_org %}disabled{% endif %} class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface disabled:opacity-60">
+            </div>
+
+            <dl class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-2 gap-gutter-sm font-body text-body-sm">
+              <div>
+                <dt class="text-light-outline dark:text-dark-outline">Organization ID</dt>
+                <dd class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface truncate" title="{{ active_org.id }}">{{ active_org.id }}</dd>
+              </div>
+              <div>
+                <dt class="text-light-outline dark:text-dark-outline">Last updated</dt>
+                <dd class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">{{ active_org.updated_at|datetime }}</dd>
+              </div>
+            </dl>
+
+            {% if can_edit_org %}
+              <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity mt-2">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+                <span>Save Organization Details</span>
+              </button>
+            {% endif %}
+          </form>
+        </section>
+
+        <!-- Right Column: Projects & Members (7/12) -->
+        <div class="lg:col-span-7 flex flex-col gap-gutter-xl">
+
+          <!-- Projects Card -->
+          <section aria-labelledby="projects-heading" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg">
+            <header class="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">folder</span>
+                <h2 id="projects-heading" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Projects</h2>
+              </div>
+              <span class="font-mono text-mono-sm text-light-outline dark:text-dark-outline">{{ projects|length }} total</span>
+            </header>
+
+            {% if can_edit_org %}
+              <details class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md">
+                <summary class="cursor-pointer font-label text-label-md text-light-primary dark:text-dark-primary flex items-center gap-1.5 list-none">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">create_new_folder</span>
+                  <span>Add Project</span>
+                </summary>
+                <form class="mt-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-2 gap-gutter-md" method="post" action="{{ url_for('create_organization_project') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <div class="flex flex-col gap-1">
+                    <label for="new-project-name" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Project name <span class="text-light-error dark:text-dark-error">*</span></label>
+                    <input id="new-project-name" name="name" type="text" required maxlength="160" placeholder="iOS Mobile App" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <label for="new-project-slug" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Project slug <span class="text-light-error dark:text-dark-error">*</span></label>
+                    <input id="new-project-slug" name="slug" type="text" required minlength="2" maxlength="64" pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$" placeholder="ios-mobile" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">
+                  </div>
+                  <div class="sm:col-span-2 flex flex-col gap-1">
+                    <label for="new-project-desc" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Description</label>
+                    <input id="new-project-desc" name="description" type="text" maxlength="1000" placeholder="Closed beta feedback for the iOS client" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                  </div>
+                  <div class="sm:col-span-2 flex items-center justify-between gap-gutter-md">
+                    <label class="inline-flex items-center gap-2 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface cursor-pointer">
+                      <input type="checkbox" name="is_public" value="1" checked class="rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary">
+                      <span>Public feedback intake enabled</span>
+                    </label>
+                    <button type="submit" class="px-gutter-md py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity">Create Project</button>
+                  </div>
+                </form>
+              </details>
+            {% endif %}
+
+            {% if projects %}
+              <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border border-light-outline-variant dark:border-dark-outline-variant rounded-md overflow-hidden">
+                {% for project in projects %}
+                  <details class="group bg-light-surface-container-lowest dark:bg-dark-surface-container-low">
+                    <summary class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container list-none">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-gutter-sm flex-wrap">
+                          <strong class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">{{ project.name }}</strong>
+                          <span class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ project.slug }}</span>
+                          <span class="px-2 py-0.5 rounded-full font-label text-label-sm {% if project.is_public %}bg-success-container text-on-success-container{% else %}bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant{% endif %}">
+                            {{ 'Public intake' if project.is_public else 'Private' }}
+                          </span>
+                        </div>
+                        {% if project.description %}
+                          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5 truncate">{{ project.description }}</p>
+                        {% endif %}
+                      </div>
+                      <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline group-open:rotate-180 transition-transform" aria-hidden="true">expand_more</span>
+                    </summary>
+
+                    {% if can_edit_org %}
+                      <div class="px-gutter-lg pb-gutter-lg pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container/50">
+                        <form class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md" method="post" action="{{ url_for('update_organization_project', project_id=project.id) }}">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                          <div class="flex flex-col gap-1">
+                            <label class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Name</label>
+                            <input name="name" type="text" required maxlength="160" value="{{ project.name }}" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                          </div>
+                          <div class="flex flex-col gap-1">
+                            <label class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Slug</label>
+                            <input name="slug" type="text" required minlength="2" maxlength="64" value="{{ project.slug }}" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">
+                          </div>
+                          <div class="sm:col-span-2 flex flex-col gap-1">
+                            <label class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Description</label>
+                            <input name="description" type="text" maxlength="1000" value="{{ project.description or '' }}" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                          </div>
+                          <div class="sm:col-span-2 flex items-center justify-between">
+                            <label class="inline-flex items-center gap-2 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface cursor-pointer">
+                              <input type="checkbox" name="is_public" value="1" {% if project.is_public %}checked{% endif %} class="rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary">
+                              <span>Public feedback intake enabled</span>
+                            </label>
+                            <button type="submit" class="px-gutter-md py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity">Save Project</button>
+                          </div>
+                        </form>
+                      </div>
+                    {% endif %}
+                  </details>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant py-4 text-center">No projects configured for this organization yet.</p>
+            {% endif %}
+          </section>
+
+          <!-- Members Card -->
+          <section aria-labelledby="members-heading" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg">
+            <header class="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">groups</span>
+                <h2 id="members-heading" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Organization Members</h2>
+              </div>
+              <span class="font-mono text-mono-sm text-light-outline dark:text-dark-outline">{{ members|length }} total</span>
+            </header>
+
+            {% if can_edit_org %}
+              <details class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md">
+                <summary class="cursor-pointer font-label text-label-md text-light-primary dark:text-dark-primary flex items-center gap-1.5 list-none">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+                  <span>Add Member</span>
+                </summary>
+                <form class="mt-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-3 gap-gutter-md items-end" method="post" action="{{ url_for('invite_organization_member') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <div class="flex flex-col gap-1">
+                    <label for="member-email" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Email <span class="text-light-error dark:text-dark-error">*</span></label>
+                    <input id="member-email" name="email" type="email" required maxlength="254" placeholder="member@company.com" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <label for="member-role" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Role</label>
+                    <select id="member-role" name="role" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                      {% for role in tenant_roles %}
+                        <option value="{{ role.value }}" {% if role.value == 'viewer' %}selected{% endif %}>{{ role|humanize }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <button type="submit" class="px-gutter-md py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity">Add Member</button>
+                </form>
+              </details>
+            {% endif %}
+
+            {% if members %}
+              <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border border-light-outline-variant dark:border-dark-outline-variant rounded-md overflow-hidden">
+                {% for member in members %}
+                  <div class="p-gutter-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-gutter-sm flex-wrap">
+                        <strong class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">{{ member.display_name or member.email }}</strong>
+                        {% if member.user_id is none %}
+                          <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Pending sign-in</span>
+                        {% endif %}
+                      </div>
+                      <span class="font-mono text-mono-sm text-light-outline dark:text-dark-outline block truncate">{{ member.email }}</span>
+                    </div>
+
+                    <div class="flex items-center gap-gutter-sm shrink-0">
+                      {% if can_edit_org %}
+                        <form method="post" action="{{ url_for('update_organization_member_role', membership_id=member.id) }}" class="flex items-center gap-1.5">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                          <select name="role" aria-label="Role for {{ member.email }}" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2 py-1 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                            {% for role in tenant_roles %}
+                              <option value="{{ role.value }}" {% if member.role == role %}selected{% endif %}>{{ role|humanize }}</option>
+                            {% endfor %}
+                          </select>
+                          <button type="submit" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high font-label text-label-sm">Save</button>
+                        </form>
+
+                        <form method="post" action="{{ url_for('remove_organization_member', membership_id=member.id) }}">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                          <button type="submit" class="px-2.5 py-1 rounded border border-light-error/50 text-light-error dark:text-dark-error hover:bg-light-error-container/40 font-label text-label-sm">Remove</button>
+                        </form>
+                      {% else %}
+                        <span class="px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">{{ member.role|humanize }}</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </section>
+
+        </div>
+      </div>
+    {% endif %}
+
+  </div>
+{% endblock %}

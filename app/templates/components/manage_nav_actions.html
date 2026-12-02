@@ -1,0 +1,34 @@
+{% if is_administrator %}
+  <a href="{{ url_for('manage_tenants') }}" class="inline-flex items-center gap-1.5 px-gutter-sm sm:px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors text-label-md font-label" title="Landlord Tenants Overview">
+    <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">domain</span>
+    <span class="hidden sm:inline">Tenants</span>
+  </a>
+  <a href="{{ url_for('manage_access_directory') }}" class="inline-flex items-center gap-1.5 px-gutter-sm sm:px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors text-label-md font-label" title="Access Directory">
+    <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">group</span>
+    <span class="hidden sm:inline">Directory</span>
+  </a>
+{% endif %}
+
+<a href="{{ url_for('manage_organization') }}" class="inline-flex items-center gap-1.5 px-gutter-sm sm:px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors text-label-md font-label" title="Organization Settings">
+  <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">tune</span>
+  <span class="hidden sm:inline">Org Settings</span>
+</a>
+
+<div class="hidden xl:flex items-center gap-gutter-sm px-gutter-sm py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low">
+  <div class="w-6 h-6 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center font-label text-label-sm" aria-hidden="true">{{ current_user.display_name[:2]|upper }}</div>
+  <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">{{ current_user.display_name }}</span>
+  <span class="px-1.5 py-0.5 rounded-sm bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">{{ current_user.role|humanize }}</span>
+</div>
+
+<button data-theme-toggle type="button" aria-label="Toggle theme" title="Toggle Light / Dark mode" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
+  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+  <span class="sr-only">Toggle theme</span>
+</button>
+
+<form method="post" action="{{ url_for('logout') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors font-label text-label-md">
+    <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">logout</span>
+    <span class="hidden md:inline">Sign Out</span>
+  </button>
+</form>

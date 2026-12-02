@@ -14,6 +14,8 @@ from app.domain.tenants import (
     TenantContext,
     TenantMembership,
     TenantRole,
+    UpdateOrganizationCommand,
+    UpdateProjectCommand,
 )
 from app.services.tenant_service import InMemoryTenantRepository, TenantService
 
@@ -267,3 +269,71 @@ def test_organization_slug_validation() -> None:
 def test_invite_email_is_normalised() -> None:
     cmd = InviteMemberCommand(email="  Admin@ACME.com  ", role=TenantRole.VIEWER)
     assert cmd.email == "admin@acme.com"
+
+
+def test_update_organization_and_list_all_overviews(
+    tenant_service: TenantService,
+) -> None:
+    owner_id = uuid4()
+    org = tenant_service.create_organization(
+        CreateOrganizationCommand(name="Acme", slug="acme"),
+        owner_user_id=owner_id,
+        owner_email="owner@acme.com",
+    )
+    tenant_service.create_project(org.id, CreateProjectCommand(name="App", slug="app"))
+
+    updated = tenant_service.update_organization(
+        org.id,
+        UpdateOrganizationCommand(
+            name="Acme Labs",
+            slug="acme-labs",
+            logo_url="https://example.com/logo.png",
+        ),
+    )
+    assert updated.name == "Acme Labs"
+    assert updated.slug == "acme-labs"
+    assert updated.logo_url == "https://example.com/logo.png"
+
+    overviews = tenant_service.list_all_organizations()
+    assert len(overviews) == 1
+    assert overviews[0].project_count == 1
+    assert overviews[0].member_count == 1
+
+    with pytest.raises(ValidationError):
+        UpdateOrganizationCommand(
+            name="Bad Logo", slug="acme-labs", logo_url="javascript:alert(1)"
+        )
+
+
+def test_update_project_and_sync_pending_memberships(
+    tenant_service: TenantService,
+) -> None:
+    owner_id = uuid4()
+    org = tenant_service.create_organization(
+        CreateOrganizationCommand(name="Acme", slug="acme"),
+        owner_user_id=owner_id,
+        owner_email="owner@acme.com",
+    )
+    project = tenant_service.create_project(
+        org.id, CreateProjectCommand(name="Web", slug="web")
+    )
+    updated_project = tenant_service.update_project(
+        org.id,
+        project.id,
+        UpdateProjectCommand(
+            name="Web Portal", slug="web-portal", description="v2", is_public=False
+        ),
+    )
+    assert updated_project.name == "Web Portal"
+    assert updated_project.slug == "web-portal"
+    assert updated_project.is_public is False
+
+    pending = tenant_service.invite_member(
+        org.id, InviteMemberCommand(email="NewUser@Acme.com", role=TenantRole.MANAGER)
+    )
+    assert pending.user_id is None
+
+    new_user_id = uuid4()
+    tenant_service.sync_user_memberships(user_id=new_user_id, email="newuser@acme.com")
+    synced_orgs = tenant_service.list_user_organizations(new_user_id)
+    assert [item.id for item in synced_orgs] == [org.id]
