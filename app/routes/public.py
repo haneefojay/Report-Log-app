@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
 from app.domain.reports import CreateReportCommand, ReporterContext, ReportSource
+from app.domain.tenants import Organization, Project
 from app.services.attachments import (
     AttachmentStorage,
     AttachmentStorageError,
@@ -17,6 +18,7 @@ from app.services.attachments import (
 )
 from app.services.rate_limit import FixedWindowRateLimiter
 from app.services.report_service import ReportService
+from app.services.tenant_service import TenantService
 from app.web import templates
 
 router = APIRouter(tags=["public reporting"])
@@ -39,6 +41,10 @@ def get_public_rate_limiter(request: Request) -> FixedWindowRateLimiter:
     return request.app.state.public_rate_limiter
 
 
+def get_tenant_service(request: Request) -> TenantService | None:
+    return getattr(request.app.state, "tenant_service", None)
+
+
 ReportServiceDep = Annotated[ReportService, Depends(get_report_service)]
 AttachmentUploadServiceDep = Annotated[
     AttachmentUploadService, Depends(get_attachment_upload_service)
@@ -47,9 +53,46 @@ AttachmentStorageDep = Annotated[AttachmentStorage, Depends(get_attachment_stora
 RateLimiterDep = Annotated[FixedWindowRateLimiter, Depends(get_public_rate_limiter)]
 
 
+@router.get("/", response_class=HTMLResponse)
+def show_landing(request: Request) -> HTMLResponse:
+    settings = request.app.state.settings
+    return templates.TemplateResponse(
+        request=request,
+        name="public/landing.html",
+        context={
+            "signup_mode": settings.app_signup_mode,
+        },
+    )
+
+
+@router.get("/signup")
+def show_signup(request: Request) -> RedirectResponse:
+    return RedirectResponse(
+        url=f"{request.url_for('show_login')}?mode=signup", status_code=303
+    )
+
+
 @router.get("/report", response_class=HTMLResponse)
 def show_report_form(request: Request) -> HTMLResponse:
     return _report_form_response(request)
+
+
+@router.get("/submit/{org_slug}/{project_slug}", response_class=HTMLResponse)
+def show_project_report_form(
+    request: Request,
+    org_slug: Annotated[str, Path(max_length=64)],
+    project_slug: Annotated[str, Path(max_length=64)],
+) -> HTMLResponse:
+    resolved = _resolve_public_project(request, org_slug, project_slug)
+    if resolved is None:
+        return _unavailable_project_response(request, org_slug, project_slug)
+    org, project = resolved
+    return _report_form_response(
+        request,
+        organization=org,
+        project=project,
+        form_action=f"/submit/{org.slug}/{project.slug}",
+    )
 
 
 @router.get("/report/help", response_class=HTMLResponse)
@@ -87,6 +130,112 @@ def submit_report(
     attachments: Annotated[list[UploadFile] | None, File()] = None,
     user_agent: Annotated[str | None, Header()] = None,
 ) -> HTMLResponse | RedirectResponse:
+    return _handle_report_submission(
+        request=request,
+        report_service=report_service,
+        upload_service=upload_service,
+        attachment_storage=attachment_storage,
+        rate_limiter=rate_limiter,
+        description=description,
+        report_type=report_type,
+        additional_notes=additional_notes,
+        reporter_name=reporter_name,
+        reporter_contact=reporter_contact,
+        viewport_width=viewport_width,
+        viewport_height=viewport_height,
+        attachments=attachments,
+        user_agent=user_agent,
+    )
+
+
+@router.post(
+    "/submit/{org_slug}/{project_slug}",
+    response_class=HTMLResponse,
+    response_model=None,
+)
+def submit_project_report(
+    request: Request,
+    org_slug: Annotated[str, Path(max_length=64)],
+    project_slug: Annotated[str, Path(max_length=64)],
+    report_service: ReportServiceDep,
+    upload_service: AttachmentUploadServiceDep,
+    attachment_storage: AttachmentStorageDep,
+    rate_limiter: RateLimiterDep,
+    description: Annotated[str | None, Form()] = None,
+    report_type: Annotated[str | None, Form()] = None,
+    additional_notes: Annotated[str | None, Form()] = None,
+    reporter_name: Annotated[str | None, Form()] = None,
+    reporter_contact: Annotated[str | None, Form()] = None,
+    viewport_width: Annotated[str | None, Form()] = None,
+    viewport_height: Annotated[str | None, Form()] = None,
+    attachments: Annotated[list[UploadFile] | None, File()] = None,
+    user_agent: Annotated[str | None, Header()] = None,
+) -> HTMLResponse | RedirectResponse:
+    resolved = _resolve_public_project(request, org_slug, project_slug)
+    if resolved is None:
+        return _unavailable_project_response(request, org_slug, project_slug)
+    org, project = resolved
+    return _handle_report_submission(
+        request=request,
+        report_service=report_service,
+        upload_service=upload_service,
+        attachment_storage=attachment_storage,
+        rate_limiter=rate_limiter,
+        description=description,
+        report_type=report_type,
+        additional_notes=additional_notes,
+        reporter_name=reporter_name,
+        reporter_contact=reporter_contact,
+        viewport_width=viewport_width,
+        viewport_height=viewport_height,
+        attachments=attachments,
+        user_agent=user_agent,
+        organization=org,
+        project=project,
+        form_action=f"/submit/{org.slug}/{project.slug}",
+    )
+
+
+@router.get("/report/thanks/{reference}", response_class=HTMLResponse)
+def show_report_thanks(
+    request: Request,
+    reference: Annotated[str, Path(pattern=r"^RPT-\d{8}-[A-Z0-9]{8}$")],
+    org: Annotated[str | None, Header()] = None,
+) -> HTMLResponse:
+    org_slug = request.query_params.get("org")
+    project_slug = request.query_params.get("project")
+    return_url = (
+        f"/submit/{org_slug}/{project_slug}"
+        if org_slug and project_slug
+        else str(request.url_for("show_report_form"))
+    )
+    return templates.TemplateResponse(
+        request=request,
+        name="report/thanks.html",
+        context={"reference": reference, "return_url": return_url},
+    )
+
+
+def _handle_report_submission(
+    *,
+    request: Request,
+    report_service: ReportService,
+    upload_service: AttachmentUploadService,
+    attachment_storage: AttachmentStorage,
+    rate_limiter: FixedWindowRateLimiter,
+    description: str | None,
+    report_type: str | None,
+    additional_notes: str | None,
+    reporter_name: str | None,
+    reporter_contact: str | None,
+    viewport_width: str | None,
+    viewport_height: str | None,
+    attachments: list[UploadFile] | None,
+    user_agent: str | None,
+    organization: Organization | None = None,
+    project: Project | None = None,
+    form_action: str | None = None,
+) -> HTMLResponse | RedirectResponse:
     form_values = {
         "description": description or "",
         "report_type": report_type or "not_sure",
@@ -99,9 +248,18 @@ def submit_report(
         user_agent=user_agent,
         viewport_width=viewport_width,
         viewport_height=viewport_height,
+        organization=organization,
+        project=project,
     )
     if isinstance(command, dict):
-        return _report_form_response(request, form_values=form_values, errors=command)
+        return _report_form_response(
+            request,
+            form_values=form_values,
+            errors=command,
+            organization=organization,
+            project=project,
+            form_action=form_action,
+        )
 
     retry_after = rate_limiter.try_acquire(_client_address(request))
     if retry_after is not None:
@@ -111,6 +269,9 @@ def submit_report(
             errors={"form": "Please wait a few minutes before sending another report."},
             status_code=429,
             retry_after=retry_after,
+            organization=organization,
+            project=project,
+            form_action=form_action,
         )
 
     try:
@@ -118,7 +279,12 @@ def submit_report(
         validated_attachments = upload_service.validate(incoming_attachments)
     except AttachmentValidationError as error:
         return _report_form_response(
-            request, form_values=form_values, errors={"attachments": str(error)}
+            request,
+            form_values=form_values,
+            errors={"attachments": str(error)},
+            organization=organization,
+            project=project,
+            form_action=form_action,
         )
 
     submission = report_service.prepare_report(command)
@@ -130,7 +296,12 @@ def submit_report(
         report = report_service.create_report_submission(submission, stored_attachments)
     except AttachmentStorageError as error:
         return _report_form_response(
-            request, form_values=form_values, errors={"attachments": str(error)}
+            request,
+            form_values=form_values,
+            errors={"attachments": str(error)},
+            organization=organization,
+            project=project,
+            form_action=form_action,
         )
     except Exception:
         attachment_storage.delete_all(stored_attachments)
@@ -145,23 +316,46 @@ def submit_report(
                 )
             },
             status_code=503,
+            organization=organization,
+            project=project,
+            form_action=form_action,
         )
 
-    return RedirectResponse(
-        url=request.url_for("show_report_thanks", reference=report.reference),
-        status_code=303,
-    )
+    thanks_url = str(request.url_for("show_report_thanks", reference=report.reference))
+    if organization and project:
+        thanks_url = f"{thanks_url}?org={organization.slug}&project={project.slug}"
+    return RedirectResponse(url=thanks_url, status_code=303)
 
 
-@router.get("/report/thanks/{reference}", response_class=HTMLResponse)
-def show_report_thanks(
-    request: Request,
-    reference: Annotated[str, Path(pattern=r"^RPT-\d{8}-[A-Z0-9]{8}$")],
+def _resolve_public_project(
+    request: Request, org_slug: str, project_slug: str
+) -> tuple[Organization, Project] | None:
+    tenant_service = get_tenant_service(request)
+    if tenant_service is None:
+        return None
+    try:
+        org = tenant_service.get_organization_by_slug(org_slug)
+        if org is None:
+            return None
+        project = tenant_service.get_project_by_slug(org.id, project_slug)
+        if project is None or not project.is_public:
+            return None
+        return org, project
+    except Exception:
+        logger.warning(
+            "Failed to resolve public project %s/%s.", org_slug, project_slug
+        )
+        return None
+
+
+def _unavailable_project_response(
+    request: Request, org_slug: str, project_slug: str
 ) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request,
-        name="report/thanks.html",
-        context={"reference": reference},
+        name="report/unavailable.html",
+        context={"org_slug": org_slug, "project_slug": project_slug},
+        status_code=404,
     )
 
 
@@ -172,6 +366,9 @@ def _report_form_response(
     errors: dict[str, str] | None = None,
     status_code: int = 200,
     retry_after: int | None = None,
+    organization: Organization | None = None,
+    project: Project | None = None,
+    form_action: str | None = None,
 ) -> HTMLResponse:
     response = templates.TemplateResponse(
         request=request,
@@ -179,6 +376,9 @@ def _report_form_response(
         context={
             "form_values": form_values or _empty_form_values(),
             "errors": errors or {},
+            "organization": organization,
+            "project": project,
+            "form_action": form_action,
             "max_attachments": request.app.state.settings.max_attachments_per_report,
             "max_attachment_megabytes": (
                 request.app.state.settings.max_attachment_bytes // (1024 * 1024)
@@ -210,6 +410,8 @@ def _validate_command(
     user_agent: str | None,
     viewport_width: str | None,
     viewport_height: str | None,
+    organization: Organization | None = None,
+    project: Project | None = None,
 ) -> CreateReportCommand | dict[str, str]:
     browser_family, operating_system = _derive_client_platform(user_agent or "")
     try:
@@ -220,6 +422,8 @@ def _validate_command(
             reporter_name=form_values["reporter_name"] or None,
             reporter_contact=form_values["reporter_contact"] or None,
             source=ReportSource.EXTERNAL,
+            tenant_id=organization.id if organization else None,
+            project_id=project.id if project else None,
             reporter_context=ReporterContext(
                 browser_family=browser_family,
                 operating_system=operating_system,

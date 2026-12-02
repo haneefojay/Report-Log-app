@@ -19,6 +19,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Feedback & Issue Tracker"
     app_environment: Literal["development", "test", "production"] = "development"
+    app_signup_mode: Literal["open", "invite_only"] = "open"
     app_session_secret: SecretStr | None = None
     app_allowed_hosts: Annotated[tuple[str, ...], NoDecode] = (
         "localhost",

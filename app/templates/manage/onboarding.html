@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Create Your Organization{% endblock %}
+
+{% block header %}
+  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <a class="inline-flex items-center gap-2 font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface" href="{{ url_for('show_landing') }}">
+          <span class="w-6 h-6 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[13px] font-bold">R</span>
+          <span>Report Log</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label">Setup Workspace</span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        {% if has_orgs %}
+          <a href="{{ url_for('manage_organization') }}" class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+            <span>Back to Workspace</span>
+          </a>
+        {% endif %}
+
+        <button data-theme-toggle type="button" aria-label="Toggle theme" title="Toggle Light / Dark mode" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          <span class="sr-only">Toggle theme</span>
+        </button>
+
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors font-label text-label-md">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+            <span class="hidden sm:inline">Sign Out</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <div class="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-gutter-lg py-section">
+    <section aria-labelledby="onboarding-title" class="w-full max-w-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+
+      <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider">
+          <span class="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
+          Signed in as {{ current_user.email }}
+        </div>
+        <h1 id="onboarding-title" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          Create your organization
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Set up your company or team workspace and its first project so you can start collecting bug reports right away.
+        </p>
+      </div>
+
+      {% if error %}
+        <div class="p-gutter-md rounded bg-light-error-container border border-light-error text-light-on-error-container dark:bg-dark-error-container dark:border-dark-error dark:text-dark-on-error-container flex items-start gap-gutter-sm" role="alert">
+          <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+          <p class="font-body text-body-sm">{{ error }}</p>
+        </div>
+      {% endif %}
+
+      <form class="flex flex-col gap-gutter-md" method="post" action="{{ url_for('complete_onboarding') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="flex flex-col gap-1">
+          <label for="org-name" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Organization name <span class="text-light-error dark:text-dark-error">*</span></label>
+          <input id="org-name" name="name" type="text" required maxlength="160" value="{{ form_values.name }}" placeholder="Acme Corp" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="org-slug" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Organization URL slug <span class="text-light-error dark:text-dark-error">*</span></label>
+          <input id="org-slug" name="slug" type="text" required minlength="2" maxlength="64" pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$" value="{{ form_values.slug }}" placeholder="acme-corp" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2 font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Lowercase letters, numbers, and single hyphens only.</p>
+        </div>
+
+        <div class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <label for="project-name" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">First project name <span class="text-light-error dark:text-dark-error">*</span></label>
+            <input id="project-name" name="project_name" type="text" required maxlength="160" value="{{ form_values.project_name }}" placeholder="Web App" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="project-slug" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Project URL slug <span class="text-light-error dark:text-dark-error">*</span></label>
+            <input id="project-slug" name="project_slug" type="text" required minlength="2" maxlength="64" pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$" value="{{ form_values.project_slug }}" placeholder="web-app" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-2 font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface">
+          </div>
+        </div>
+
+        <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity mt-2">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">rocket_launch</span>
+          <span>Launch Workspace</span>
+        </button>
+      </form>
+
+    </section>
+  </div>
+{% endblock %}

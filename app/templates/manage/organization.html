@@ -51,23 +51,29 @@
         </p>
       </div>
 
-      {% if available_orgs|length > 1 %}
-        <form method="post" action="{{ url_for('switch_organization') }}" class="flex items-end gap-gutter-sm shrink-0">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <input type="hidden" name="next_path" value="/manage/organization">
-          <div class="flex flex-col gap-1">
-            <label for="org-switcher" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Switch organization</label>
-            <select id="org-switcher" name="org_slug" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
-              {% for org in available_orgs %}
-                <option value="{{ org.slug }}" {% if active_org and org.id == active_org.id %}selected{% endif %}>{{ org.name }} ({{ org.slug }})</option>
-              {% endfor %}
-            </select>
-          </div>
-          <button type="submit" class="px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-md transition-colors">
-            Switch
-          </button>
-        </form>
-      {% endif %}
+      <div class="flex flex-wrap items-end gap-gutter-sm shrink-0">
+        {% if available_orgs|length > 1 %}
+          <form method="post" action="{{ url_for('switch_organization') }}" class="flex items-end gap-gutter-sm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="next_path" value="/manage/organization">
+            <div class="flex flex-col gap-1">
+              <label for="org-switcher" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Switch organization</label>
+              <select id="org-switcher" name="org_slug" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                {% for org in available_orgs %}
+                  <option value="{{ org.slug }}" {% if active_org and org.id == active_org.id %}selected{% endif %}>{{ org.name }} ({{ org.slug }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <button type="submit" class="px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-md transition-colors">
+              Switch
+            </button>
+          </form>
+        {% endif %}
+        <a href="{{ url_for('show_onboarding') }}" class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_business</span>
+          <span>New Organization</span>
+        </a>
+      </div>
     </div>
 
     {% if error %}
@@ -88,18 +94,20 @@
         <span class="material-symbols-outlined text-[40px] text-light-outline dark:text-dark-outline" aria-hidden="true">corporate_fare</span>
         <h2 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">No organization assigned yet</h2>
         <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">
-          {% if is_administrator %}
-            You haven't created any organizations yet. Open the Landlord Console to provision your first organization.
-          {% else %}
-            Ask your instance administrator or organization owner to add you to an organization.
-          {% endif %}
+          Create your own organization and first project in seconds, or ask a teammate to invite your email.
         </p>
-        {% if is_administrator %}
-          <a href="{{ url_for('manage_tenants') }}" class="inline-flex items-center gap-1.5 px-gutter-lg py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">domain</span>
-            <span>Open Landlord Console</span>
+        <div class="flex flex-wrap items-center justify-center gap-gutter-sm">
+          <a href="{{ url_for('show_onboarding') }}" class="inline-flex items-center gap-1.5 px-gutter-lg py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_business</span>
+            <span>Create Organization</span>
           </a>
-        {% endif %}
+          {% if is_administrator %}
+            <a href="{{ url_for('manage_tenants') }}" class="inline-flex items-center gap-1.5 px-gutter-lg py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-md hover:bg-light-surface-container-high transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">domain</span>
+              <span>Landlord Console</span>
+            </a>
+          {% endif %}
+        </div>
       </section>
     {% else %}
       {% if not can_edit_org %}
@@ -226,8 +234,21 @@
                         {% if project.description %}
                           <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5 truncate">{{ project.description }}</p>
                         {% endif %}
+                        {% if project.is_public %}
+                          <p class="font-mono text-mono-sm text-light-primary dark:text-dark-primary mt-1 truncate">
+                            Intake URL: {{ public_base_url or '' }}/submit/{{ active_org.slug }}/{{ project.slug }}
+                          </p>
+                        {% endif %}
                       </div>
-                      <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline group-open:rotate-180 transition-transform" aria-hidden="true">expand_more</span>
+                      <div class="flex items-center gap-gutter-sm shrink-0">
+                        {% if project.is_public %}
+                          <a href="/submit/{{ active_org.slug }}/{{ project.slug }}" target="_blank" class="inline-flex items-center gap-1 px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high">
+                            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span>
+                            <span>Form</span>
+                          </a>
+                        {% endif %}
+                        <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline group-open:rotate-180 transition-transform" aria-hidden="true">expand_more</span>
+                      </div>
                     </summary>
 
                     {% if can_edit_org %}

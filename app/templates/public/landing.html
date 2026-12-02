@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Open-Source Multi-Tenant Bug &amp; Feedback Tracker{% endblock %}
+
+{% block header %}
+  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <a class="inline-flex items-center gap-2 font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface" href="{{ url_for('show_landing') }}">
+          <span class="w-6 h-6 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[13px] font-bold">R</span>
+          <span>Report Log</span>
+          <span class="hidden sm:inline-block text-xs px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label">Open Source</span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <a class="hidden sm:inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors" href="{{ url_for('show_report_help') }}">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">help_outline</span>
+          <span>How it works</span>
+        </a>
+
+        <a class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-md transition-colors" href="{{ url_for('show_login') }}">
+          <span>Sign In</span>
+        </a>
+
+        {% if signup_mode == 'open' %}
+          <a class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity" href="{{ url_for('show_signup') }}">
+            <span>Create Organization</span>
+          </a>
+        {% endif %}
+
+        <button data-theme-toggle type="button" aria-label="Toggle theme" title="Toggle theme" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          <span class="sr-only">Toggle theme</span>
+        </button>
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <div class="max-w-5xl mx-auto px-gutter-lg md:px-page-margin py-section pb-24 flex flex-col gap-section">
+
+    <!-- Hero Section -->
+    <section aria-labelledby="hero-title" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl md:p-10 shadow-sm flex flex-col gap-gutter-xl">
+      <div class="flex flex-col gap-gutter-md max-w-3xl">
+        <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider">
+          <span class="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
+          Multi-Tenant · Open Source · Built for QA &amp; Product Teams
+        </div>
+        <h1 id="hero-title" class="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+          Collect structured bug reports, evidence, and QA feedback in minutes.
+        </h1>
+        <p class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Spin up your own organization workspace, share dedicated project intake links with testers, inspect screenshots and diagnostics privately, and triage every issue on an immutable audit timeline.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
+          {% if signup_mode == 'open' %}
+            <a href="{{ url_for('show_signup') }}" class="inline-flex items-center justify-center gap-2 px-gutter-xl py-3 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-95 transition-opacity">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_business</span>
+              <span>Create Your Organization</span>
+            </a>
+          {% endif %}
+          <a href="{{ url_for('show_login') }}" class="inline-flex items-center justify-center gap-2 px-gutter-lg py-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-lg transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
+            <span>Workspace Sign In</span>
+          </a>
+          <a href="{{ url_for('show_report_form') }}" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-3 font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+            <span>Try the public report form</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- How Teams Use Report Log -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg pt-gutter-lg border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="p-gutter-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+          <div class="w-8 h-8 rounded bg-light-primary-container/15 dark:bg-dark-primary-container/25 text-light-primary dark:text-dark-primary flex items-center justify-center mb-1">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">corporate_fare</span>
+          </div>
+          <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">1. Self-serve organizations</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Founders and QA leads sign up with a one-time magic link, create their organization, and invite teammates by role.
+          </p>
+        </div>
+
+        <div class="p-gutter-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+          <div class="w-8 h-8 rounded bg-light-primary-container/15 dark:bg-dark-primary-container/25 text-light-primary dark:text-dark-primary flex items-center justify-center mb-1">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">link</span>
+          </div>
+          <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">2. Per-project intake links</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Share <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">/submit/&lt;org&gt;/&lt;project&gt;</span> with testers—no tester login required to send screenshots or screen videos.
+          </p>
+        </div>
+
+        <div class="p-gutter-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+          <div class="w-8 h-8 rounded bg-light-primary-container/15 dark:bg-dark-primary-container/25 text-light-primary dark:text-dark-primary flex items-center justify-center mb-1">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield_lock</span>
+          </div>
+          <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">3. Isolated triage &amp; audit log</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Every organization's reports, private attachment URLs, diagnostics, and status history stay isolated inside its workspace.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+{% endblock %}

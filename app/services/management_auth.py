@@ -2,13 +2,16 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
 from app.domain.management import InternalUser
 from app.domain.reports import InternalRole
 from app.services.management import ManagementService
 from supabase import Client
+
+if TYPE_CHECKING:
+    from app.services.tenant_service import TenantService
 
 _EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
@@ -34,11 +37,15 @@ class ManagementAuthenticationService:
         *,
         administrator_email: str,
         public_url: str,
+        signup_mode: Literal["open", "invite_only"] = "open",
+        tenant_service: TenantService | None = None,
     ) -> None:
         self._client = client
         self._management_service = management_service
         self._administrator_email = normalise_email(administrator_email)
         self._public_url = public_url.rstrip("/")
+        self._signup_mode = signup_mode
+        self._tenant_service = tenant_service
 
     def request_magic_link(self, email: str) -> bool:
         normalised_email = normalise_email(email)
@@ -97,7 +104,13 @@ class ManagementAuthenticationService:
             )
         email = normalise_email(email_value)
         access_entry = self._management_service.get_internal_access_entry(email)
-        if email != self._administrator_email and access_entry is None:
+        is_member = self._is_org_member_email(email)
+        if (
+            email != self._administrator_email
+            and access_entry is None
+            and not is_member
+            and self._signup_mode != "open"
+        ):
             raise ManagementAuthenticationError(
                 "This account is not authorised for the management area."
             )
@@ -105,27 +118,47 @@ class ManagementAuthenticationService:
         user_id = UUID(str(auth_user.id))
         metadata = getattr(auth_user, "user_metadata", None)
         display_name = _display_name(metadata, email)
-        role = (
-            InternalRole.MANAGER
-            if email == self._administrator_email
-            else access_entry.internal_role
-        )
+        if email == self._administrator_email:
+            role: InternalRole | None = InternalRole.MANAGER
+        elif access_entry is not None:
+            role = access_entry.internal_role
+        elif self._signup_mode == "open" or is_member:
+            role = InternalRole.MANAGER
+        else:
+            role = None
         if role is None:
             raise ManagementAuthenticationError(
                 "This account is not authorised for the management area."
             )
-        return self._management_service.sync_internal_user(
+        user = self._management_service.sync_internal_user(
             user_id=user_id,
             email=email,
             display_name=display_name,
             role=role,
         )
+        if self._tenant_service is not None:
+            try:
+                self._tenant_service.sync_user_memberships(user_id=user.id, email=email)
+            except Exception:
+                pass
+        return user
 
     def _is_email_allowed(self, email: str) -> bool:
+        if self._signup_mode == "open":
+            return True
         return (
             email == self._administrator_email
             or self._management_service.is_internal_email_allowed(email)
+            or self._is_org_member_email(email)
         )
+
+    def _is_org_member_email(self, email: str) -> bool:
+        if self._tenant_service is None:
+            return False
+        try:
+            return self._tenant_service.is_member_email(email)
+        except Exception:
+            return False
 
 
 def normalise_email(value: str) -> str:

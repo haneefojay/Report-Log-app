@@ -159,6 +159,8 @@ def _configure_management_services(app: FastAPI) -> None:
         management_service,
         administrator_email=settings.app_administrator_email or "",
         public_url=str(settings.app_public_url),
+        signup_mode=settings.app_signup_mode,
+        tenant_service=getattr(app.state, "tenant_service", None),
     )
 
 

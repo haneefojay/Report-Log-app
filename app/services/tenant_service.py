@@ -72,6 +72,8 @@ class TenantRepository(Protocol):
 
     def sync_user_memberships(self, *, user_id: UUID, email: str) -> None: ...
 
+    def is_member_email(self, email: str) -> bool: ...
+
     def create_project(
         self, tenant_id: UUID, command: CreateProjectCommand
     ) -> Project: ...
@@ -261,6 +263,10 @@ class InMemoryTenantRepository:
                 self.memberships[membership_id] = membership.model_copy(
                     update={"user_id": user_id}
                 )
+
+    def is_member_email(self, email: str) -> bool:
+        normalised_email = email.strip().lower()
+        return any(m.email == normalised_email for m in self.memberships.values())
 
     def create_project(self, tenant_id: UUID, command: CreateProjectCommand) -> Project:
         if self.get_project_by_slug(tenant_id, command.slug):
@@ -498,6 +504,16 @@ class SupabaseTenantRepository:
             {"p_user_id": str(user_id), "p_email": email.strip().lower()},
         ).execute()
 
+    def is_member_email(self, email: str) -> bool:
+        data = (
+            self._client.rpc(
+                "tenant_is_member_email", {"p_email": email.strip().lower()}
+            )
+            .execute()
+            .data
+        )
+        return bool(data)
+
     def create_project(self, tenant_id: UUID, command: CreateProjectCommand) -> Project:
         data = (
             self._client.rpc(
@@ -646,6 +662,9 @@ class TenantService:
 
     def sync_user_memberships(self, *, user_id: UUID, email: str) -> None:
         self._repository.sync_user_memberships(user_id=user_id, email=email)
+
+    def is_member_email(self, email: str) -> bool:
+        return self._repository.is_member_email(email)
 
     def create_project(self, tenant_id: UUID, command: CreateProjectCommand) -> Project:
         return self._repository.create_project(tenant_id, command)

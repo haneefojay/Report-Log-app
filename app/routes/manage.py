@@ -66,10 +66,13 @@ def get_tenant_service(request: Request) -> TenantService | None:
 
 
 @router.get("/login", response_class=HTMLResponse, response_model=None)
-def show_login(request: Request) -> HTMLResponse | RedirectResponse:
+def show_login(
+    request: Request,
+    mode: Annotated[str | None, Query(max_length=16)] = None,
+) -> HTMLResponse | RedirectResponse:
     if _current_user(request) is not None:
         return RedirectResponse(url=request.url_for("manage_reports"), status_code=303)
-    return _login_response(request)
+    return _login_response(request, mode=mode or "")
 
 
 @router.post("/login", response_class=HTMLResponse)
@@ -176,6 +179,8 @@ def manage_reports(
     search: Annotated[str | None, Query(max_length=250)] = None,
     status: Annotated[str | None, Query(max_length=32)] = None,
     report_type: Annotated[str | None, Query(max_length=32)] = None,
+    org: Annotated[str | None, Query(max_length=64)] = None,
+    project: Annotated[str | None, Query(max_length=64)] = None,
 ) -> HTMLResponse | RedirectResponse:
     current_user = _require_current_user_or_redirect(request)
     if isinstance(current_user, RedirectResponse):
@@ -186,12 +191,49 @@ def manage_reports(
             request, status_code=503, error="Internal access is unavailable."
         )
 
+    is_admin = _is_administrator(request, current_user)
+    available_orgs, active_org, membership, _ = _resolve_org_workspace(
+        request, current_user, requested_slug=org, is_admin=is_admin
+    )
+    if not available_orgs and not is_admin:
+        legacy_entry = _safe_legacy_entry(management_service, current_user.email)
+        if legacy_entry is None:
+            return RedirectResponse(
+                url=request.url_for("show_onboarding"), status_code=303
+            )
+
+    tenant_service = get_tenant_service(request)
+    projects = []
+    selected_project = None
+    if active_org is not None:
+        request.session["active_tenant_slug"] = active_org.slug
+        if tenant_service is not None:
+            try:
+                projects = tenant_service.list_projects(active_org.id)
+            except Exception:
+                logger.warning("Unable to load projects for report queue.")
+        if project:
+            selected_project = next(
+                (item for item in projects if item.slug == project.strip().lower()),
+                None,
+            )
+
+    include_unscoped = active_org is None
     selected_status = _parse_filter(status, ReportStatus)
     selected_type = _parse_filter(report_type, ReportType)
     reports = management_service.list_reports(
-        search=search, status=selected_status, report_type=selected_type
+        search=search,
+        status=selected_status,
+        report_type=selected_type,
+        tenant_id=active_org.id if active_org else None,
+        project_id=selected_project.id if selected_project else None,
+        include_unscoped=include_unscoped,
     )
-    counts = management_service.count_reports()
+    counts = management_service.count_reports(
+        tenant_id=active_org.id if active_org else None,
+        project_id=selected_project.id if selected_project else None,
+        include_unscoped=include_unscoped,
+    )
     unresolved_count = sum(
         counts[item]
         for item in (
@@ -200,6 +242,15 @@ def manage_reports(
             ReportStatus.IN_PROGRESS,
             ReportStatus.CANNOT_REPRODUCE,
             ReportStatus.DEFERRED,
+        )
+    )
+    public_form_path = (
+        f"/submit/{active_org.slug}/{selected_project.slug}"
+        if active_org and selected_project
+        else (
+            f"/submit/{active_org.slug}/{projects[0].slug}"
+            if active_org and projects
+            else str(request.url_for("show_report_form"))
         )
     )
     return templates.TemplateResponse(
@@ -213,11 +264,16 @@ def manage_reports(
             "search": search or "",
             "selected_status": selected_status.value if selected_status else "",
             "selected_type": selected_type.value if selected_type else "",
+            "selected_project": selected_project.slug if selected_project else "",
             "statuses": list(ReportStatus),
             "report_types": list(ReportType),
             "csrf_token": ensure_csrf_token(request),
-            "is_administrator": _is_administrator(request, current_user),
-            "active_org_name": _active_org_display_name(request),
+            "is_administrator": is_admin,
+            "available_orgs": available_orgs,
+            "active_org": active_org,
+            "projects": projects,
+            "public_form_path": public_form_path,
+            "active_org_name": active_org.name if active_org else None,
         },
     )
 
@@ -237,7 +293,9 @@ def manage_report_detail(
             request, status_code=503, error="Internal access is unavailable."
         )
     detail = management_service.get_report_detail(reference)
-    if detail is None:
+    if detail is None or not _can_access_report(
+        request, management_service, current_user, detail.report
+    ):
         return templates.TemplateResponse(
             request=request,
             name="manage/not_found.html",
@@ -261,6 +319,7 @@ def manage_report_detail(
                 if (preview_kind := _preview_kind(attachment.mime_type))
             },
             "is_administrator": _is_administrator(request, current_user),
+            "can_triage": _can_triage_report(request, current_user, detail.report),
             "active_org_name": _active_org_display_name(request),
         },
     )
@@ -384,8 +443,6 @@ def update_report(
     current_user = _require_current_user_or_redirect(request)
     if isinstance(current_user, RedirectResponse):
         return current_user
-    if current_user.role is not InternalRole.MANAGER:
-        return _detail_redirect(reference, "Only managers can update reports.")
     if not csrf_token_is_valid(request, csrf_token):
         return _detail_redirect(
             reference, "Your session expired. Reload the report and try again."
@@ -393,6 +450,13 @@ def update_report(
     management_service = _management_service_or_error(request)
     if management_service is None:
         return _detail_redirect(reference, "Internal access is unavailable.")
+    detail = management_service.get_report_detail(reference)
+    if detail is None or not _can_access_report(
+        request, management_service, current_user, detail.report
+    ):
+        return _detail_redirect(reference, "Report not found.")
+    if not _can_triage_report(request, current_user, detail.report):
+        return _detail_redirect(reference, "Only managers can update reports.")
     try:
         action = ReportActionCommand(
             new_status=new_status or None,
@@ -424,45 +488,7 @@ def view_attachment(
     reference: Annotated[str, Path(pattern=r"^RPT-\d{8}-[A-Z0-9]{8}$")],
     attachment_id: UUID,
 ) -> RedirectResponse | HTMLResponse:
-    current_user = _require_current_user_or_redirect(request)
-    if isinstance(current_user, RedirectResponse):
-        return current_user
-    management_service = _management_service_or_error(request)
-    if management_service is None:
-        return _login_response(
-            request, status_code=503, error="Internal access is unavailable."
-        )
-    detail = management_service.get_report_detail(reference)
-    attachment = _find_attachment(detail.attachments, attachment_id) if detail else None
-    if attachment is None:
-        return templates.TemplateResponse(
-            request=request,
-            name="manage/not_found.html",
-            context={"current_user": current_user, "reference": reference},
-            status_code=404,
-        )
-    try:
-        signed_url = get_attachment_storage(request).create_signed_url(
-            attachment, 300, download=False
-        )
-    except AttachmentStorageError as error:
-        return templates.TemplateResponse(
-            request=request,
-            name="manage/report_detail.html",
-            context={
-                "current_user": current_user,
-                "detail": detail,
-                "statuses": list(ReportStatus),
-                "action_error": str(error),
-                "csrf_token": ensure_csrf_token(request),
-                "preview_urls": {},
-                "preview_kinds": {},
-                "is_administrator": _is_administrator(request, current_user),
-                "active_org_name": _active_org_display_name(request),
-            },
-            status_code=503,
-        )
-    return RedirectResponse(url=signed_url, status_code=303)
+    return _serve_attachment(request, reference, attachment_id, download=False)
 
 
 @router.get(
@@ -474,6 +500,12 @@ def download_attachment(
     reference: Annotated[str, Path(pattern=r"^RPT-\d{8}-[A-Z0-9]{8}$")],
     attachment_id: UUID,
 ) -> RedirectResponse | HTMLResponse:
+    return _serve_attachment(request, reference, attachment_id, download=True)
+
+
+def _serve_attachment(
+    request: Request, reference: str, attachment_id: UUID, *, download: bool
+) -> RedirectResponse | HTMLResponse:
     current_user = _require_current_user_or_redirect(request)
     if isinstance(current_user, RedirectResponse):
         return current_user
@@ -483,7 +515,12 @@ def download_attachment(
             request, status_code=503, error="Internal access is unavailable."
         )
     detail = management_service.get_report_detail(reference)
-    attachment = _find_attachment(detail.attachments, attachment_id) if detail else None
+    authorized = detail is not None and _can_access_report(
+        request, management_service, current_user, detail.report
+    )
+    attachment = (
+        _find_attachment(detail.attachments, attachment_id) if authorized else None
+    )
     if attachment is None:
         return templates.TemplateResponse(
             request=request,
@@ -493,7 +530,7 @@ def download_attachment(
         )
     try:
         signed_url = get_attachment_storage(request).create_signed_url(
-            attachment, 300, download=True
+            attachment, 300, download=download
         )
     except AttachmentStorageError as error:
         return templates.TemplateResponse(
@@ -508,6 +545,7 @@ def download_attachment(
                 "preview_urls": {},
                 "preview_kinds": {},
                 "is_administrator": _is_administrator(request, current_user),
+                "can_triage": _can_triage_report(request, current_user, detail.report),
                 "active_org_name": _active_org_display_name(request),
             },
             status_code=503,
@@ -522,11 +560,18 @@ def _login_response(
     error: str | None = None,
     sent: bool = False,
     status_code: int = 200,
+    mode: str = "",
 ) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request,
         name="manage/login.html",
-        context={"email": email, "error": error, "sent": sent},
+        context={
+            "email": email,
+            "error": error,
+            "sent": sent,
+            "mode": mode,
+            "signup_mode": request.app.state.settings.app_signup_mode,
+        },
         status_code=status_code,
     )
 
@@ -848,6 +893,128 @@ def select_tenant_organization(
     return RedirectResponse(url=safe_next, status_code=303)
 
 
+@router.get("/onboarding", response_class=HTMLResponse, response_model=None)
+def show_onboarding(
+    request: Request,
+    error: Annotated[str | None, Query(max_length=500)] = None,
+) -> HTMLResponse | RedirectResponse:
+    current_user = _require_current_user_or_redirect(request)
+    if isinstance(current_user, RedirectResponse):
+        return current_user
+    is_admin = _is_administrator(request, current_user)
+    available_orgs, _, _, _ = _resolve_org_workspace(
+        request, current_user, requested_slug=None, is_admin=is_admin
+    )
+    return _onboarding_response(
+        request,
+        current_user=current_user,
+        has_orgs=bool(available_orgs),
+        error=error,
+    )
+
+
+@router.post("/onboarding", response_class=HTMLResponse, response_model=None)
+def complete_onboarding(
+    request: Request,
+    name: Annotated[str, Form(max_length=160)],
+    slug: Annotated[str, Form(max_length=64)],
+    project_name: Annotated[str, Form(max_length=160)],
+    project_slug: Annotated[str, Form(max_length=64)],
+    csrf_token: Annotated[str | None, Form(max_length=200)] = None,
+) -> RedirectResponse | HTMLResponse:
+    current_user = _require_current_user_or_redirect(request)
+    if isinstance(current_user, RedirectResponse):
+        return current_user
+    form_values = {
+        "name": name,
+        "slug": slug,
+        "project_name": project_name,
+        "project_slug": project_slug,
+    }
+    is_admin = _is_administrator(request, current_user)
+    available_orgs, _, _, _ = _resolve_org_workspace(
+        request, current_user, requested_slug=None, is_admin=is_admin
+    )
+    if not csrf_token_is_valid(request, csrf_token):
+        return _onboarding_response(
+            request,
+            current_user=current_user,
+            has_orgs=bool(available_orgs),
+            form_values=form_values,
+            error="Your session expired. Reload and try again.",
+        )
+    tenant_service = get_tenant_service(request)
+    if tenant_service is None:
+        return _onboarding_response(
+            request,
+            current_user=current_user,
+            has_orgs=bool(available_orgs),
+            form_values=form_values,
+            error="Workspace service is unavailable.",
+        )
+    try:
+        org_command = CreateOrganizationCommand(name=name, slug=slug)
+        project_command = CreateProjectCommand(
+            name=project_name, slug=project_slug, is_public=True
+        )
+        org = tenant_service.create_organization(
+            org_command, owner_user_id=current_user.id, owner_email=current_user.email
+        )
+        tenant_service.create_project(org.id, project_command)
+        request.session["active_tenant_slug"] = org.slug
+    except (ValidationError, ValueError) as exc:
+        return _onboarding_response(
+            request,
+            current_user=current_user,
+            has_orgs=bool(available_orgs),
+            form_values=form_values,
+            error=_friendly_error(exc),
+        )
+    except Exception as exc:
+        logger.exception("Unable to complete workspace onboarding.")
+        return _onboarding_response(
+            request,
+            current_user=current_user,
+            has_orgs=bool(available_orgs),
+            form_values=form_values,
+            error=_friendly_error(exc, "Could not create organization."),
+        )
+    return _redirect_with_feedback(
+        "/manage/organization",
+        notice=(
+            f"Organization '{org.name}' is ready. Share your project link "
+            "with testers to start collecting reports."
+        ),
+    )
+
+
+def _onboarding_response(
+    request: Request,
+    *,
+    current_user: InternalUser,
+    has_orgs: bool,
+    form_values: dict[str, str] | None = None,
+    error: str | None = None,
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request,
+        name="manage/onboarding.html",
+        context={
+            "current_user": current_user,
+            "has_orgs": has_orgs,
+            "form_values": form_values
+            or {
+                "name": "",
+                "slug": "",
+                "project_name": "Default Project",
+                "project_slug": "default",
+            },
+            "error": error,
+            "csrf_token": ensure_csrf_token(request),
+        },
+    )
+
+
 @router.get("/organization", response_class=HTMLResponse, response_model=None)
 def manage_organization(
     request: Request,
@@ -895,6 +1062,9 @@ def manage_organization(
             "notice": notice,
             "csrf_token": ensure_csrf_token(request),
             "active_org_name": active_org.name if active_org else None,
+            "public_base_url": str(request.app.state.settings.app_public_url).rstrip(
+                "/"
+            ),
         },
     )
 
@@ -1203,6 +1373,44 @@ def _require_org_editor(
             "can edit settings.",
         )
     return current_user, tenant_service, active_org
+
+
+def _safe_legacy_entry(management_service: ManagementService, email: str):
+    try:
+        return management_service.get_internal_access_entry(email)
+    except Exception:
+        return None
+
+
+def _can_access_report(
+    request: Request,
+    management_service: ManagementService,
+    current_user: InternalUser,
+    report,
+) -> bool:
+    if _is_administrator(request, current_user):
+        return True
+    if report.tenant_id is None:
+        return _safe_legacy_entry(management_service, current_user.email) is not None
+    tenant_service = get_tenant_service(request)
+    if tenant_service is None:
+        return False
+    user_orgs = tenant_service.list_user_organizations(
+        current_user.id, email=current_user.email
+    )
+    return any(org.id == report.tenant_id for org in user_orgs)
+
+
+def _can_triage_report(request: Request, current_user: InternalUser, report) -> bool:
+    if _is_administrator(request, current_user):
+        return True
+    if report.tenant_id is None:
+        return current_user.role is InternalRole.MANAGER
+    tenant_service = get_tenant_service(request)
+    if tenant_service is None:
+        return False
+    membership = tenant_service.get_user_membership(report.tenant_id, current_user.id)
+    return membership is not None and membership.role.can_triage
 
 
 def _friendly_error(

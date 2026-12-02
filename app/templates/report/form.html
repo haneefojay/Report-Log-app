@@ -10,13 +10,21 @@
       <div class="flex flex-col gap-gutter-xs pb-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant">
         <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider">
           <span class="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
-          Closed testing feedback
+          {% if organization and project %}
+            {{ organization.name }} · {{ project.name }}
+          {% else %}
+            Closed testing feedback
+          {% endif %}
         </div>
         <h1 id="report-title" class="font-headline text-display-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
           Tell us what you found.
         </h1>
         <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          Something did not work as expected? Have an idea or a concern? Send it here and the team will review it.
+          {% if project and project.description %}
+            {{ project.description }}
+          {% else %}
+            Something did not work as expected? Have an idea or a concern? Send it here and the team will review it.
+          {% endif %}
         </p>
         <div class="inline-flex items-center gap-1.5 text-light-outline dark:text-dark-outline font-body text-body-sm mt-1">
           <span class="material-symbols-outlined text-[15px]">schedule</span>
@@ -46,7 +54,7 @@
       {% endif %}
 
       <!-- Form -->
-      <form id="report-form" class="report-form flex flex-col gap-gutter-xl" method="post" action="{{ url_for('submit_report') }}" enctype="multipart/form-data" novalidate>
+      <form id="report-form" class="report-form flex flex-col gap-gutter-xl" method="post" action="{{ form_action or url_for('submit_report') }}" enctype="multipart/form-data" novalidate>
 
         <!-- Description -->
         <div class="flex flex-col gap-gutter-xs">

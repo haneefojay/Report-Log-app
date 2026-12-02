@@ -43,7 +43,7 @@
 
       <!-- Actions -->
       <div class="w-full flex flex-col sm:flex-row items-center justify-center gap-gutter-sm pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
-        <a class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity" href="{{ url_for('show_report_form') }}">
+        <a class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity" href="{{ return_url or url_for('show_report_form') }}">
           <span class="material-symbols-outlined text-[18px]">add</span>
           <span>Send another report</span>
         </a>

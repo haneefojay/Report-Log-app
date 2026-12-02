@@ -33,13 +33,17 @@
         </div>
         <div>
           <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider mb-1">
-            Internal Workspace
+            {% if signup_mode == 'open' %}Self-Serve Workspace{% else %}Internal Workspace{% endif %}
           </div>
           <h1 id="login-title" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-            Review reports
+            {% if mode == 'signup' and signup_mode == 'open' %}Create your workspace{% else %}Review reports{% endif %}
           </h1>
           <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-            Use your approved work email and we will send a one-time sign-in link.
+            {% if signup_mode == 'open' %}
+              Enter your email address and we will send a one-time magic link to sign in or create an organization.
+            {% else %}
+              Use your approved work email and we will send a one-time sign-in link.
+            {% endif %}
           </p>
         </div>
       </div>
@@ -72,7 +76,13 @@
             </span>
             <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="{{ email }}" placeholder="name@company.com" aria-describedby="email-help" class="w-full pl-10 pr-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
           </div>
-          <p id="email-help" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Use an email address approved in the access directory.</p>
+          <p id="email-help" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {% if signup_mode == 'open' %}
+              New here? Entering any valid email creates your account automatically.
+            {% else %}
+              Use an email address approved in the access directory.
+            {% endif %}
+          </p>
         </div>
 
         <button class="submit-button w-full inline-flex items-center justify-center gap-1.5 px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity" type="submit">

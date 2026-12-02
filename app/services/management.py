@@ -46,9 +46,18 @@ class ManagementRepository(Protocol):
         search: str | None,
         status: ReportStatus | None,
         report_type: ReportType | None,
+        tenant_id: UUID | None = None,
+        project_id: UUID | None = None,
+        include_unscoped: bool = False,
     ) -> list[ReportSummary]: ...
 
-    def count_reports(self) -> dict[ReportStatus, int]: ...
+    def count_reports(
+        self,
+        *,
+        tenant_id: UUID | None = None,
+        project_id: UUID | None = None,
+        include_unscoped: bool = False,
+    ) -> dict[ReportStatus, int]: ...
 
     def get_report_detail(self, reference: str) -> ReportDetail | None: ...
 
@@ -108,14 +117,34 @@ class ManagementService:
         search: str | None = None,
         status: ReportStatus | None = None,
         report_type: ReportType | None = None,
+        tenant_id: UUID | None = None,
+        project_id: UUID | None = None,
+        include_unscoped: bool = False,
     ) -> list[ReportSummary]:
         return self._repository.list_reports(
-            search=search, status=status, report_type=report_type
+            search=search,
+            status=status,
+            report_type=report_type,
+            tenant_id=tenant_id,
+            project_id=project_id,
+            include_unscoped=include_unscoped,
         )
 
-    def count_reports(self) -> dict[ReportStatus, int]:
+    def count_reports(
+        self,
+        *,
+        tenant_id: UUID | None = None,
+        project_id: UUID | None = None,
+        include_unscoped: bool = False,
+    ) -> dict[ReportStatus, int]:
         counts = {report_status: 0 for report_status in ReportStatus}
-        counts.update(self._repository.count_reports())
+        counts.update(
+            self._repository.count_reports(
+                tenant_id=tenant_id,
+                project_id=project_id,
+                include_unscoped=include_unscoped,
+            )
+        )
         return counts
 
     def get_report_detail(self, reference: str) -> ReportDetail | None:
@@ -236,14 +265,20 @@ class SupabaseManagementRepository:
         search: str | None,
         status: ReportStatus | None,
         report_type: ReportType | None,
+        tenant_id: UUID | None = None,
+        project_id: UUID | None = None,
+        include_unscoped: bool = False,
     ) -> list[ReportSummary]:
         data = (
             self._client.rpc(
-                "manage_list_reports",
+                "manage_list_tenant_reports",
                 {
                     "p_search": search or None,
                     "p_status": status.value if status else None,
                     "p_report_type": report_type.value if report_type else None,
+                    "p_tenant_id": str(tenant_id) if tenant_id else None,
+                    "p_project_id": str(project_id) if project_id else None,
+                    "p_include_unscoped": include_unscoped,
                 },
             )
             .execute()
@@ -251,8 +286,25 @@ class SupabaseManagementRepository:
         )
         return [ReportSummary.model_validate(item) for item in data or []]
 
-    def count_reports(self) -> dict[ReportStatus, int]:
-        data = self._client.rpc("manage_report_counts").execute().data
+    def count_reports(
+        self,
+        *,
+        tenant_id: UUID | None = None,
+        project_id: UUID | None = None,
+        include_unscoped: bool = False,
+    ) -> dict[ReportStatus, int]:
+        data = (
+            self._client.rpc(
+                "manage_tenant_report_counts",
+                {
+                    "p_tenant_id": str(tenant_id) if tenant_id else None,
+                    "p_project_id": str(project_id) if project_id else None,
+                    "p_include_unscoped": include_unscoped,
+                },
+            )
+            .execute()
+            .data
+        )
         return {
             ReportStatus(item["status"]): int(item["report_count"])
             for item in data or []

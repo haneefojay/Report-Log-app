@@ -273,7 +273,7 @@
             <span class="font-label text-label-sm px-1.5 py-0.5 rounded-sm bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant">Internal Only</span>
           </header>
 
-          {% if current_user.role.value in ['manager', 'admin', 'owner'] %}
+          {% if can_triage|default(current_user.role.value in ['manager', 'admin', 'owner']) %}
             <form class="report-update-form flex flex-col gap-gutter-lg" method="post" action="{{ url_for('update_report', reference=detail.report.reference) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 

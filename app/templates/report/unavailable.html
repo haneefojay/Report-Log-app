@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Project intake unavailable{% endblock %}
+
+{% block content %}
+  <div class="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-gutter-lg py-section">
+    <section aria-labelledby="unavailable-title" class="w-full max-w-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-lg">
+      <div class="w-14 h-14 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-center" aria-hidden="true">
+        <span class="material-symbols-outlined text-[28px]">link_off</span>
+      </div>
+
+      <div>
+        <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider mb-1">
+          Feedback Intake
+        </div>
+        <h1 id="unavailable-title" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          Project form not found
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2">
+          No public feedback form was found for
+          <span class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">{{ org_slug }}/{{ project_slug }}</span>.
+        </p>
+      </div>
+
+      <div class="w-full pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex justify-center">
+        <a href="{{ url_for('show_landing') }}" class="inline-flex items-center justify-center gap-1.5 px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+          <span>Back to home</span>
+        </a>
+      </div>
+    </section>
+  </div>
+{% endblock %}
