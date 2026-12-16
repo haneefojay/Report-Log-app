@@ -227,3 +227,27 @@ def test_landing_page_hides_self_serve_signup_when_invite_only() -> None:
     assert "Create your organization" not in page.text
     assert "Sign in to your workspace" in page.text
     assert "This deployment is invite-only" in page.text
+
+
+def test_landing_page_has_a_large_link_preview_image(client: TestClient) -> None:
+    page = client.get("/")
+
+    assert (
+        'property="og:image" content="http://127.0.0.1:8000/static/og-image.png"'
+        in (page.text)
+    )
+    assert 'name="twitter:card" content="summary_large_image"' in page.text
+    image = client.get("/static/og-image.png")
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
+
+
+def test_demo_banner_only_appears_in_demo_mode(client: TestClient) -> None:
+    banner = "Public demo. Please don’t submit"
+    assert banner not in client.get("/").text
+    assert "Closed Testing" not in client.get("/report").text
+
+    settings = Settings(app_environment="test", app_demo_mode=True, _env_file=None)
+    demo = TestClient(create_app(settings))
+    for path in ("/", "/report", "/manage/login"):
+        assert banner in demo.get(path).text

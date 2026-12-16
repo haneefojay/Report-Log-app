@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in Report Log doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please don't include passwords, keys or personal data.
+        To report a security vulnerability, follow [SECURITY.md](https://github.com/haneefojay/Report-Log-app/blob/master/SECURITY.md) instead of opening an issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect to happen instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to …
+        2. Click …
+        3. See …
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - Public demo (report-log-app.fastapicloud.dev)
+        - My own deployment
+        - Local development
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: e.g. Safari 18 on iPhone 15, Chrome 131 on Windows 11
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, logs or anything else

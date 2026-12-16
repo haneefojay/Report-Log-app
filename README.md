@@ -1,12 +1,30 @@
 # Report Log
 
+[![CI](https://github.com/haneefojay/Report-Log-app/actions/workflows/ci.yml/badge.svg)](https://github.com/haneefojay/Report-Log-app/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)
+
 Open-source, multi-tenant bug reporting and tester feedback. Testers report without an account; your team triages evidence privately on an immutable audit trail. The scope is deliberately limited to **Collect → Organise → Track → Resolve**: no sprint boards, story points, or roadmaps.
 
-- Product decisions: [PRD.md](PRD.md) and [PRODUCT.md](PRODUCT.md)
-- Delivery sequence: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
-- Deployment, monitoring, backups, reviewer procedures: [OPERATIONS.md](OPERATIONS.md)
-- Pilot routine and tester message: [PILOT_LAUNCH.md](PILOT_LAUNCH.md)
+**Live demo:** https://report-log-app.fastapicloud.dev. Create an organization, share its intake link, and watch reports arrive in your queue. Please don't submit anything sensitive.
+
+![Report Log report queue](docs/screenshots/queue.png)
+
+<table>
+  <tr>
+    <td width="68%"><img src="docs/screenshots/landing.png" alt="Report Log landing page"></td>
+    <td width="32%"><img src="docs/screenshots/tester-form.png" alt="Account-free tester form on a phone"></td>
+  </tr>
+</table>
+
+Built with FastAPI, Jinja templates and Tailwind CSS, on Supabase (Postgres, Auth and Storage). One Python service renders everything; there is no separate frontend build at runtime.
+
+**Documentation**
+
+- Deploying and running an instance (email, demo settings, security, backups): [OPERATIONS.md](OPERATIONS.md)
+- Product scope: [PRODUCT.md](PRODUCT.md) · original requirements: [docs/PRD.md](docs/PRD.md)
 - Visual system: [DESIGN.md](DESIGN.md)
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · security reports: [SECURITY.md](SECURITY.md)
 
 Released under the [MIT License](LICENSE).
 
@@ -16,7 +34,7 @@ Released under the [MIT License](LICENSE).
 | --- | --- | --- |
 | `/` | Public | Product landing page. |
 | `/submit/{org}/{project}` | Testers | Per-project public report form (no account). Projects can switch public intake off. |
-| `/report` | Testers | Shared form for reports that belong to no organization (legacy pilot flow). |
+| `/report` | Testers | Shared form for reports that belong to no organization; they land in the administrator's **Unassigned reports** scope. |
 | `/report/help` | Public | How reporting works, file limits, privacy. |
 | `/manage/login` (`?mode=signup`) | Team | Passwordless magic-link sign-in / sign-up. |
 | `/manage/onboarding` | New users | Create an organization and its first project. |
@@ -46,6 +64,7 @@ Without Supabase credentials, development mode uses an in-memory data and attach
 | Variable | Purpose |
 | --- | --- |
 | `APP_ENVIRONMENT` | `development`, `test`, or `production`. |
+| `APP_DEMO_MODE` | `true` shows a "public demo, don't submit sensitive data" banner on every page. |
 | `APP_SIGNUP_MODE` | `open` (default): anyone can request a magic link and create an organization. `invite_only`: only the administrator, active access-directory entries, and invited organization members can sign in. Self-serve accounts receive the global **Viewer** role; what they can do inside an organization comes from their organization role. |
 | `APP_SESSION_SECRET` | At least 32 characters in production. |
 | `APP_PUBLIC_URL` | Public base URL; used for magic-link redirects and intake links. HTTPS in production. |
@@ -101,8 +120,11 @@ The default Supabase magic-link template works with the browser callback. The ap
 
 ## Before production
 
-- Set `APP_ENVIRONMENT=production`, a strong `APP_SESSION_SECRET`, and an HTTPS `APP_PUBLIC_URL`.
-- Decide on `APP_SIGNUP_MODE` (`invite_only` for a closed pilot).
+- Set `APP_ENVIRONMENT=production`, a strong `APP_SESSION_SECRET`, an HTTPS `APP_PUBLIC_URL`, and `APP_ALLOWED_HOSTS`.
+- Decide on `APP_SIGNUP_MODE` (`invite_only` for a closed group of testers).
 - Configure the Supabase URL and service-role key in the hosting provider's secret manager.
 - Apply and verify all migrations in production.
-- Configure backups/PITR, attachment retention, monitoring, and the restore procedure in [OPERATIONS.md](OPERATIONS.md).
+- Configure custom SMTP in Supabase Auth so magic links reach people outside your Supabase team.
+- Set up backups, attachment retention and monitoring.
+
+[OPERATIONS.md](OPERATIONS.md) walks through each step.

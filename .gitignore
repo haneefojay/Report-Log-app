@@ -10,3 +10,9 @@ htmlcov/
 .ruff_cache/
 
 node_modules/
+
+# Editor and local tooling
+.idea/
+.vscode/
+.agents/
+.DS_Store
