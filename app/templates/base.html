@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>{% block title %}Feedback &amp; Issue Tracker{% endblock %} — Report Log</title>
+    <title>{% block title %}Tester feedback{% endblock %} — Report Log</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Alatsi&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
@@ -16,6 +16,14 @@
   </head>
   <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container min-h-screen flex flex-col">
     <a class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-light-primary focus:text-light-on-primary focus:rounded" href="#main-content">Skip to main content</a>
+    {% if request.app.state.settings.app_demo_mode %}
+      <div class="bg-amber-50 dark:bg-amber-950 text-amber-900 dark:text-amber-200 border-b border-amber-200 dark:border-amber-900 font-label text-label-md" role="note">
+        <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin py-1.5 flex items-center justify-center gap-1.5 text-center">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">science</span>
+          <span>Public demo. Please don’t submit passwords, personal data or anything confidential.</span>
+        </div>
+      </div>
+    {% endif %}
     {% block header %}
       <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
         <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
@@ -23,7 +31,6 @@
             <a class="inline-flex items-center gap-2 shrink-0 whitespace-nowrap font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface" href="{{ url_for('show_report_form') }}">
               <span class="w-6 h-6 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[13px] font-bold">R</span>
               <span>Report Log</span>
-              <span class="hidden sm:inline text-xs px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label">Closed Testing</span>
             </a>
           </div>
           <div class="flex items-center gap-gutter-sm">

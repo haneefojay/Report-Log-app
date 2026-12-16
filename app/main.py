@@ -45,8 +45,8 @@ def create_app(
 
     app_settings = settings or get_settings()
     app = FastAPI(
-        title="Feedback & Issue Tracker",
-        summary="A lightweight closed-testing feedback and issue tracker.",
+        title="Report Log",
+        summary="Open-source bug reporting and tester feedback.",
         version="0.1.0",
         docs_url="/docs" if app_settings.app_environment != "production" else None,
         redoc_url=None,
