@@ -1,111 +1,503 @@
 {% extends "base.html" %}
+{% from "components/status.html" import status_pill %}
 
-{% block title %}Open-Source Multi-Tenant Bug &amp; Feedback Tracker{% endblock %}
+{% block title %}Bug reports and tester feedback, collected and resolved{% endblock %}
+
+{% block head %}
+  {% set meta_description = "Report Log is an open-source, multi-tenant tool for collecting bug reports and tester feedback. Testers report without an account; your team triages evidence privately on an audit trail." %}
+  <meta name="description" content="{{ meta_description }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Report Log">
+  <meta property="og:title" content="Report Log — turn tester feedback into resolved issues">
+  <meta property="og:description" content="{{ meta_description }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta name="twitter:card" content="summary">
+{% endblock %}
+
+{#- Shared class strings keep the page consistent with the rest of the app. -#}
+{% set container = "max-w-6xl mx-auto px-gutter-lg md:px-page-margin" %}
+{% set btn_primary = "inline-flex items-center justify-center gap-2 px-gutter-xl py-3 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary" %}
+{% set btn_secondary = "inline-flex items-center justify-center gap-2 px-gutter-xl py-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-lg transition-colors" %}
+{% set eyebrow = "inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider" %}
+{% set h2 = "font-headline text-headline-lg md:text-[30px] md:leading-[38px] text-light-on-surface dark:text-dark-on-surface tracking-tight" %}
+{% set lede = "font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" %}
+{% set card = "rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low" %}
+{% set icon_tile = "w-9 h-9 shrink-0 rounded-md bg-light-primary-container/10 dark:bg-dark-primary-container/30 text-light-primary dark:text-dark-primary flex items-center justify-center" %}
+{% set muted = "text-light-on-surface-variant dark:text-dark-on-surface-variant" %}
+{% set nav_link = "px-gutter-md py-1.5 rounded font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors" %}
 
 {% block header %}
-  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
-    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
-      <div class="flex items-center gap-gutter-md">
-        <a class="inline-flex items-center gap-2 font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface" href="{{ url_for('show_landing') }}">
-          <span class="w-6 h-6 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[13px] font-bold">R</span>
-          <span>Report Log</span>
-          <span class="hidden sm:inline-block text-xs px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label">Open Source</span>
-        </a>
-      </div>
+  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-lowest/95 backdrop-blur supports-[backdrop-filter]:bg-light-surface-container-lowest/80 dark:supports-[backdrop-filter]:bg-dark-surface-container-lowest/80">
+    <div class="max-w-6xl mx-auto px-gutter-lg md:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+      <a class="inline-flex items-center gap-2 shrink-0 whitespace-nowrap font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface" href="{{ url_for('show_landing') }}" aria-label="Report Log home">
+        <span class="w-7 h-7 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[14px] font-bold" aria-hidden="true">R</span>
+        <span>Report Log</span>
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-1" aria-label="Primary">
+        <a class="{{ nav_link }}" href="#product">Product</a>
+        <a class="{{ nav_link }}" href="#workflow">How it works</a>
+        <a class="{{ nav_link }}" href="#security">Security</a>
+        <a class="{{ nav_link }}" href="#open-source">Open source</a>
+        <a class="{{ nav_link }}" href="#faq">FAQ</a>
+      </nav>
 
       <div class="flex items-center gap-gutter-sm">
-        <a class="hidden sm:inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors" href="{{ url_for('show_report_help') }}">
-          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">help_outline</span>
-          <span>How it works</span>
+        <a class="hidden md:inline-flex items-center gap-1.5 {{ nav_link }}" href="{{ source_url }}" rel="noopener" target="_blank">
+          <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span>GitHub</span>
         </a>
-
-        <a class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-md transition-colors" href="{{ url_for('show_login') }}">
-          <span>Sign In</span>
-        </a>
-
+        <a class="hidden sm:inline-flex items-center px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-md transition-colors whitespace-nowrap" href="{{ url_for('show_login') }}">Sign in</a>
         {% if signup_mode == 'open' %}
-          <a class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-opacity" href="{{ url_for('show_signup') }}">
-            <span>Create Organization</span>
-          </a>
+          <a class="hidden sm:inline-flex items-center px-gutter-md py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 transition-opacity whitespace-nowrap" href="{{ url_for('show_signup') }}">Get started</a>
         {% endif %}
-
-        <button data-theme-toggle type="button" aria-label="Toggle theme" title="Toggle theme" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
+        <button data-theme-toggle type="button" aria-label="Toggle theme" title="Toggle theme" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
           <span class="sr-only">Toggle theme</span>
         </button>
+
+        <details class="disclosure relative lg:hidden">
+          <summary class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container" aria-label="Open menu">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </summary>
+          <nav class="absolute right-0 mt-2 w-64 p-gutter-sm {{ card }} shadow-lg flex flex-col" aria-label="Mobile">
+            <a class="{{ nav_link }} py-2.5" href="#product">Product</a>
+            <a class="{{ nav_link }} py-2.5" href="#workflow">How it works</a>
+            <a class="{{ nav_link }} py-2.5" href="#security">Security</a>
+            <a class="{{ nav_link }} py-2.5" href="#open-source">Open source</a>
+            <a class="{{ nav_link }} py-2.5" href="#faq">FAQ</a>
+            <a class="{{ nav_link }} py-2.5" href="{{ source_url }}" rel="noopener" target="_blank">GitHub</a>
+            <div class="my-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant"></div>
+            <a class="{{ nav_link }} py-2.5" href="{{ url_for('show_login') }}">Sign in</a>
+            {% if signup_mode == 'open' %}
+              <a class="mt-1 inline-flex justify-center px-gutter-md py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md" href="{{ url_for('show_signup') }}">Create your organization</a>
+            {% endif %}
+          </nav>
+        </details>
       </div>
     </div>
   </header>
 {% endblock %}
 
 {% block content %}
-  <div class="max-w-5xl mx-auto px-gutter-lg md:px-page-margin py-section pb-24 flex flex-col gap-section">
 
-    <!-- Hero Section -->
-    <section aria-labelledby="hero-title" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl md:p-10 shadow-sm flex flex-col gap-gutter-xl">
-      <div class="flex flex-col gap-gutter-md max-w-3xl">
-        <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider">
-          <span class="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
-          Multi-Tenant · Open Source · Built for QA &amp; Product Teams
-        </div>
-        <h1 id="hero-title" class="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface">
-          Collect structured bug reports, evidence, and QA feedback in minutes.
+  {# ───────────────────────── Hero ───────────────────────── #}
+  <section aria-labelledby="hero-title" class="relative overflow-hidden border-b border-light-outline-variant dark:border-dark-outline-variant">
+    <div class="absolute inset-0 bg-dot-grid pointer-events-none" aria-hidden="true"></div>
+    <div class="relative {{ container }} pt-14 pb-16 md:pt-20 md:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+      <div class="lg:col-span-6 flex flex-col gap-gutter-xl">
+        <a href="#open-source" class="self-start inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low font-label text-label-md {{ muted }} hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors">
+          <span class="px-2 py-0.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm">MIT</span>
+          Open source and self-hostable
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
+        </a>
+
+        <h1 id="hero-title" class="font-headline text-[34px] leading-[42px] sm:text-[44px] sm:leading-[52px] lg:text-[52px] lg:leading-[60px] tracking-tight text-light-on-surface dark:text-dark-on-surface">
+          Turn tester feedback into <span class="text-light-primary dark:text-dark-primary">resolved issues.</span>
         </h1>
-        <p class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          Spin up your own organization workspace, share dedicated project intake links with testers, inspect screenshots and diagnostics privately, and triage every issue on an immutable audit timeline.
+
+        <p class="{{ lede }} text-[17px] leading-[28px] max-w-xl">
+          Report Log gives every product you test a simple, account-free form for beta testers and QA,
+          and gives your team a private workspace to triage reports, inspect screenshots and recordings,
+          and record every decision on an audit trail.
         </p>
 
-        <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
+        <div class="flex flex-wrap items-center gap-gutter-md">
           {% if signup_mode == 'open' %}
-            <a href="{{ url_for('show_signup') }}" class="inline-flex items-center justify-center gap-2 px-gutter-xl py-3 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-95 transition-opacity">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_business</span>
-              <span>Create Your Organization</span>
+            <a href="{{ url_for('show_signup') }}" class="{{ btn_primary }}">
+              <span>Create your organization</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a href="{{ url_for('show_report_form') }}" class="{{ btn_secondary }}">Try the tester form</a>
+          {% else %}
+            <a href="{{ url_for('show_login') }}" class="{{ btn_primary }}">
+              <span>Sign in to your workspace</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a href="{{ url_for('show_report_form') }}" class="{{ btn_secondary }}">Try the tester form</a>
+          {% endif %}
+        </div>
+
+        <ul class="flex flex-col sm:flex-row sm:flex-wrap gap-x-gutter-xl gap-y-gutter-sm font-label text-label-md {{ muted }}">
+          <li class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-success" aria-hidden="true">check_circle</span>No tester accounts</li>
+          <li class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-success" aria-hidden="true">check_circle</span>Passwordless team sign-in</li>
+          <li class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-success" aria-hidden="true">check_circle</span>Private evidence storage</li>
+        </ul>
+      </div>
+
+      {# Product preview: an illustration built from the app's own components. #}
+      <figure class="lg:col-span-6 relative">
+        <div class="{{ card }} shadow-xl shadow-light-primary/5 dark:shadow-black/40 overflow-hidden" aria-hidden="true">
+          <div class="h-10 px-gutter-lg flex items-center gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
+            <span class="w-2.5 h-2.5 rounded-full bg-light-outline-variant dark:bg-dark-outline-variant"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-light-outline-variant dark:bg-dark-outline-variant"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-light-outline-variant dark:bg-dark-outline-variant"></span>
+            <span class="ml-gutter-sm inline-flex items-center gap-1.5 font-label text-label-md {{ muted }}">
+              <span class="w-4 h-4 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[9px] font-bold flex items-center justify-center">A</span>
+              <span class="hidden sm:inline">Acme Labs <span class="opacity-60">/</span></span> Mobile App <span class="opacity-60">/</span> <span class="text-light-on-surface dark:text-dark-on-surface">Report queue</span>
+            </span>
+          </div>
+
+          <div class="p-gutter-lg grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant">
+            {% for label, value, dot in [('New', 6, 'bg-info'), ('Reviewing', 3, 'bg-info'), ('Deferred', 1, 'bg-warning'), ('Resolved', 24, 'bg-success')] %}
+              <div class="p-gutter-sm rounded-md border border-light-outline-variant dark:border-dark-outline-variant">
+                <div class="flex items-center justify-between"><span class="w-1.5 h-1.5 rounded-full {{ dot }}"></span><span class="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">{{ value }}</span></div>
+                <div class="mt-1 font-label text-label-sm {{ muted }} truncate">{{ label }}</div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <ul class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            {% for ref, kind, icon, title, status, status_label, files in [
+              ('RPT-20261214-K7Q2M9XA', 'Bug', 'bug_report', 'Checkout spinner never stops after applying a promo code', 'new', 'New', 2),
+              ('RPT-20261213-P4LW8ZRC', 'Usability', 'feedback', 'Not clear which button saves the profile on small screens', 'reviewing', 'Reviewing', 1),
+              ('RPT-20261212-B9TN3HDE', 'Bug', 'bug_report', 'Push notification opens the wrong screen on Android', 'in_progress', 'In Progress', 0),
+              ('RPT-20261211-M5RJ7QWE', 'Bug', 'bug_report', 'Export button does nothing in Firefox private windows', 'cannot_reproduce', 'Cannot Reproduce', 1),
+              ('RPT-20261210-Z2XC6VUF', 'Suggestion', 'lightbulb', 'Remember the last-used filter on the orders page', 'resolved', 'Resolved', 0),
+            ] %}
+              <li class="px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary truncate">{{ ref }}</span>
+                    <span class="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high {{ muted }} font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[12px]">{{ icon }}</span>{{ kind }}
+                    </span>
+                  </div>
+                  <p class="mt-0.5 font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">{{ title }}</p>
+                </div>
+                {% if files %}
+                  <span class="hidden sm:inline-flex items-center gap-0.5 font-mono text-mono-sm {{ muted }}"><span class="material-symbols-outlined text-[14px]">attach_file</span>{{ files }}</span>
+                {% endif %}
+                {{ status_pill(status, status_label) }}
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        {# Tester form preview, overlapping the queue on wide screens. #}
+        <div class="hidden md:block absolute -left-6 xl:-left-12 -bottom-20 w-60 {{ card }} shadow-xl shadow-light-primary/10 dark:shadow-black/50 p-gutter-lg" aria-hidden="true">
+          <div class="flex items-center gap-1.5 font-label text-label-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">
+            <span class="w-1.5 h-1.5 rounded-full bg-light-primary dark:bg-dark-primary"></span>Tester form
+          </div>
+          <p class="mt-1 font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Tell us what you found.</p>
+          <div class="mt-gutter-md h-14 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-sm py-1.5 font-body text-body-sm {{ muted }}">The promo code field cleared itself when I…</div>
+          <div class="mt-gutter-sm flex items-center gap-1.5 font-label text-label-sm {{ muted }}"><span class="material-symbols-outlined text-[14px]">image</span>screenshot.png</div>
+          <div class="mt-gutter-md h-9 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-[14px]">send</span>Send report</div>
+        </div>
+
+        <figcaption class="mt-gutter-md md:mt-24 md:pl-60 text-right font-label text-label-sm {{ muted }}">Illustrative example of the workspace and tester form.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  {# ───────────────────────── Workflow ───────────────────────── #}
+  <section id="workflow" aria-labelledby="workflow-title" class="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="{{ container }} py-16 md:py-24">
+      <div class="max-w-2xl flex flex-col gap-gutter-md">
+        <span class="{{ eyebrow }}"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>How it works</span>
+        <h2 id="workflow-title" class="{{ h2 }}">Collect, organise, track, resolve.</h2>
+        <p class="{{ lede }}">One straight line from “I found something” to “fixed”, with nothing to configure before your first report arrives.</p>
+      </div>
+
+      <ol class="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+        {% for step, icon, title, text in [
+          ('01', 'move_to_inbox', 'Collect', 'Share a link for each product under test. Testers describe what happened and attach screenshots, recordings, or PDFs, with no account needed.'),
+          ('02', 'folder_managed', 'Organise', 'Each report lands in your organization’s queue with a permanent reference, its type, and the browser, OS, and screen size captured automatically.'),
+          ('03', 'manage_search', 'Track', 'Search and filter by status, type, and project. Move reports through review and work in progress, adding internal notes as you go.'),
+          ('04', 'task_alt', 'Resolve', 'Close the loop with a resolution note, link duplicates to the original report, and keep a complete history of every change.'),
+        ] %}
+          <li class="{{ card }} p-gutter-xl flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span class="{{ icon_tile }}"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ icon }}</span></span>
+              <span class="font-mono text-mono-md {{ muted }}" aria-hidden="true">{{ step }}</span>
+            </div>
+            <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">{{ title }}</h3>
+            <p class="font-body text-body-md {{ muted }}">{{ text }}</p>
+          </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
+
+  {# ───────────────────────── Audiences ───────────────────────── #}
+  <section id="product" aria-labelledby="product-title" class="border-b border-light-outline-variant dark:border-dark-outline-variant">
+    <div class="{{ container }} py-16 md:py-24">
+      <div class="max-w-2xl flex flex-col gap-gutter-md">
+        <span class="{{ eyebrow }}"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>Product</span>
+        <h2 id="product-title" class="{{ h2 }}">Simple for the people reporting. Precise for the people fixing.</h2>
+        <p class="{{ lede }}">Testers get a calm, mobile-friendly form. Your team gets the context it needs to reproduce and resolve.</p>
+      </div>
+
+      <div class="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl">
+        {% for icon, label, title, items in [
+          ('smartphone', 'For testers', 'A form anyone can finish in a minute', [
+            'Only one required field: what happened.',
+            'Works on phones, with drag-and-drop on desktop.',
+            'Attach up to ' ~ max_attachments ~ ' images, videos, or PDFs, ' ~ max_attachment_megabytes ~ ' MB each.',
+            'A permanent report reference to quote later.',
+          ]),
+          ('dashboard', 'For your team', 'A workspace built for triage', [
+            'Report queue with status counts, search, and filters.',
+            'Evidence previews with secure, time-limited links.',
+            'Internal notes kept separate from what testers wrote.',
+            'Owner, Admin, Manager, and Viewer roles per organization.',
+          ]),
+        ] %}
+          <article class="{{ card }} p-gutter-xl md:p-10 flex flex-col gap-gutter-lg">
+            <div class="flex items-center gap-gutter-md">
+              <span class="{{ icon_tile }}"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ icon }}</span></span>
+              <span class="font-label text-label-sm uppercase tracking-wider {{ muted }}">{{ label }}</span>
+            </div>
+            <h3 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">{{ title }}</h3>
+            <ul class="flex flex-col gap-gutter-md">
+              {% for item in items %}
+                <li class="flex items-start gap-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary mt-[1px]" aria-hidden="true">check</span>
+                  <span>{{ item }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  {# ───────────────────────── Features ───────────────────────── #}
+  <section id="features" aria-labelledby="features-title" class="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="{{ container }} py-16 md:py-24">
+      <div class="max-w-2xl flex flex-col gap-gutter-md">
+        <span class="{{ eyebrow }}"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>Features</span>
+        <h2 id="features-title" class="{{ h2 }}">Everything between the report and the fix.</h2>
+      </div>
+
+      <div class="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+        <article class="{{ card }} p-gutter-xl flex flex-col gap-gutter-md">
+          <span class="{{ icon_tile }}"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">link</span></span>
+          <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Per-project intake links</h3>
+          <p class="font-body text-body-md {{ muted }}">Each product under test gets its own public form. Switch intake off for a project at any time.</p>
+          <code class="mt-auto self-start px-gutter-sm py-1 rounded bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">/submit/acme/mobile-app</code>
+        </article>
+
+        <article class="{{ card }} p-gutter-xl flex flex-col gap-gutter-md">
+          <span class="{{ icon_tile }}"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_library</span></span>
+          <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Private evidence</h3>
+          <p class="font-body text-body-md {{ muted }}">Screenshots, screen recordings, and PDFs are checked by content, stored in a private bucket, and opened through links that expire after five minutes.</p>
+        </article>
+
+        <article class="{{ card }} p-gutter-xl flex flex-col gap-gutter-md">
+          <span class="{{ icon_tile }}"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">devices</span></span>
+          <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Reproduction context</h3>
+          <p class="font-body text-body-md {{ muted }}">Browser, operating system, and screen size are recorded with each report, without tracking testers across visits.</p>
+        </article>
+
+        <article class="{{ card }} p-gutter-xl flex flex-col gap-gutter-md">
+          <span class="{{ icon_tile }}"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span></span>
+          <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Immutable audit trail</h3>
+          <p class="font-body text-body-md {{ muted }}">Every submission, status change, note, and duplicate link is recorded with who made it and when. History is never rewritten.</p>
+        </article>
+
+        <article class="{{ card }} p-gutter-xl flex flex-col gap-gutter-md">
+          <span class="{{ icon_tile }}"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">conversion_path</span></span>
+          <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">A clear lifecycle</h3>
+          <p class="font-body text-body-md {{ muted }}">Nine plain-language statuses. Resolving or closing asks for a short resolution note.</p>
+          <div class="mt-auto flex flex-wrap gap-1.5">
+            {% for value, label in [('new', 'New'), ('reviewing', 'Reviewing'), ('in_progress', 'In Progress'), ('resolved', 'Resolved'), ('closed', 'Closed'), ('duplicate', 'Duplicate'), ('cannot_reproduce', 'Cannot Reproduce'), ('wont_fix', 'Won’t Fix'), ('deferred', 'Deferred')] %}
+              {{ status_pill(value, label) }}
+            {% endfor %}
+          </div>
+        </article>
+
+        <article class="{{ card }} p-gutter-xl flex flex-col gap-gutter-md">
+          <span class="{{ icon_tile }}"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">corporate_fare</span></span>
+          <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Multi-organization workspaces</h3>
+          <p class="font-body text-body-md {{ muted }}">One deployment hosts many organizations. Invite teammates by email, give each a role, and switch between organizations you belong to.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  {# ───────────────────────── Focus ───────────────────────── #}
+  <section aria-labelledby="focus-title" class="border-b border-light-outline-variant dark:border-dark-outline-variant">
+    <div class="{{ container }} py-16 md:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+      <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+        <span class="{{ eyebrow }}"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>Deliberately focused</span>
+        <h2 id="focus-title" class="{{ h2 }}">It does one job, and does it properly.</h2>
+        <p class="{{ lede }}">Report Log is not a project-management suite. It handles the part most tools do badly: getting clear reports from people outside your team and seeing each one through to a decision.</p>
+      </div>
+      <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-gutter-lg">
+        <div class="{{ card }} p-gutter-xl">
+          <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Included</h3>
+          <ul class="mt-gutter-md flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+            {% for item in ['Public intake forms', 'Evidence attachments', 'Statuses and internal notes', 'Duplicate linking', 'Complete audit history', 'Team roles and access'] %}
+              <li class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">check</span>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div class="{{ card }} p-gutter-xl bg-light-surface-container-low dark:bg-dark-surface-container">
+          <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Left out on purpose</h3>
+          <ul class="mt-gutter-md flex flex-col gap-gutter-sm font-body text-body-md {{ muted }}">
+            {% for item in ['Sprint boards', 'Story points and velocity', 'Gantt charts and roadmaps', 'Epics and backlog grooming', 'Public discussion threads', 'Tester accounts and portals'] %}
+              <li class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">remove</span>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ───────────────────────── Security ───────────────────────── #}
+  <section id="security" aria-labelledby="security-title" class="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-inverse-surface dark:bg-dark-surface-container-lowest text-light-inverse-on-surface dark:text-dark-on-surface">
+    <div class="{{ container }} py-16 md:py-24">
+      <div class="max-w-2xl flex flex-col gap-gutter-md">
+        <span class="inline-flex items-center gap-1.5 text-light-inverse-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>Security and privacy</span>
+        <h2 id="security-title" class="font-headline text-headline-lg md:text-[30px] md:leading-[38px] tracking-tight">Reports often contain things you would rather not leak.</h2>
+        <p class="font-body text-body-lg opacity-80">So everything is private by default, and every request is checked on the server.</p>
+      </div>
+
+      <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-gutter-xl gap-y-10">
+        {% for icon, title, text in [
+          ('passkey', 'Passwordless sign-in', 'Your team signs in with one-time magic links, so there are no passwords to reuse, leak, or reset.'),
+          ('lock', 'Private by default', 'Attachments live in a private bucket. Previews and downloads use signed links that expire after five minutes.'),
+          ('domain', 'Organization isolation', 'Every report, project, and member belongs to one organization, and access is checked on every request.'),
+          ('shield', 'Hardened pages', 'CSRF tokens on every form, a strict Content Security Policy with per-request nonces, and clickjacking protection.'),
+          ('speed', 'Abuse protection', 'Public submissions and sign-in requests are rate limited. Uploads are validated by file content and size.'),
+          ('database', 'Server-only data access', 'Row Level Security is on, and the database is reached only through server-side functions. No keys reach the browser.'),
+        ] %}
+          <div class="flex gap-gutter-md">
+            <span class="w-9 h-9 shrink-0 rounded-md bg-white/10 dark:bg-dark-primary-container/30 text-light-inverse-primary dark:text-dark-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ icon }}</span></span>
+            <div>
+              <h3 class="font-title text-title-lg">{{ title }}</h3>
+              <p class="mt-1 font-body text-body-md opacity-75">{{ text }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  {# ───────────────────────── Open source ───────────────────────── #}
+  <section id="open-source" aria-labelledby="oss-title" class="border-b border-light-outline-variant dark:border-dark-outline-variant">
+    <div class="{{ container }} py-16 md:py-24 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+      <div class="flex flex-col gap-gutter-lg">
+        <span class="{{ eyebrow }}"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>Open source</span>
+        <h2 id="oss-title" class="{{ h2 }}">Run it yourself. Read every line.</h2>
+        <p class="{{ lede }}">Report Log is released under the MIT License. Host it on your own infrastructure, keep reports in your own database, and change it to fit how your team works.</p>
+        <dl class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          {% for term, detail in [('Backend', 'Python 3.12 and FastAPI'), ('Data', 'Supabase Postgres and Storage'), ('Interface', 'Server-rendered, works without a SPA')] %}
+            <div class="{{ card }} p-gutter-md">
+              <dt class="font-label text-label-sm uppercase tracking-wider {{ muted }}">{{ term }}</dt>
+              <dd class="mt-1 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">{{ detail }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+        <div class="flex flex-wrap gap-gutter-md">
+          <a href="{{ source_url }}" rel="noopener" target="_blank" class="{{ btn_primary }}">
+            <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+            <span>View on GitHub</span>
+          </a>
+          <a href="{{ license_url }}" rel="noopener" target="_blank" class="{{ btn_secondary }}">Read the license</a>
+        </div>
+      </div>
+
+      <div class="rounded-lg overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-[#14131c] text-[#e4e1eb] shadow-xl shadow-light-primary/5 dark:shadow-black/40">
+        <div class="h-10 px-gutter-lg flex items-center justify-between border-b border-white/10">
+          <span class="font-label text-label-md text-white/60">Run it locally</span>
+          <span class="font-mono text-mono-sm text-white/40">bash</span>
+        </div>
+        <pre class="p-gutter-xl overflow-x-auto font-mono text-mono-md leading-7"><code><span class="text-white/40">$</span> git clone {{ source_url }}.git
+<span class="text-white/40">$</span> cd {{ source_url.rsplit('/', 1)[-1] }}
+<span class="text-white/40">$</span> cp .env.example .env
+<span class="text-white/40">$</span> uv sync
+<span class="text-white/40">$</span> uv run fastapi dev
+<span class="text-[#a9a7ff]">INFO</span>  Serving at http://127.0.0.1:8000</code></pre>
+        <p class="px-gutter-xl pb-gutter-xl font-body text-body-sm text-white/60">Without Supabase credentials, development mode uses an in-memory store, so you can explore the tester form straight away.</p>
+      </div>
+    </div>
+  </section>
+
+  {# ───────────────────────── FAQ ───────────────────────── #}
+  <section id="faq" aria-labelledby="faq-title" class="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="max-w-3xl mx-auto px-gutter-lg md:px-page-margin py-16 md:py-24">
+      <div class="flex flex-col gap-gutter-md text-center items-center">
+        <span class="{{ eyebrow }}"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>FAQ</span>
+        <h2 id="faq-title" class="{{ h2 }}">Questions teams ask first</h2>
+      </div>
+
+      <div class="mt-10 flex flex-col gap-gutter-md">
+        {% set faqs = [
+          ('Do testers need an account?', 'No. Each project has its own public form. Testers describe what happened, optionally attach files, and can leave a name or contact detail if they would like a reply.'),
+          ('What can testers attach?', 'Up to ' ~ max_attachments ~ ' files per report: PNG, JPG, or WEBP images, MP4 or MOV recordings, and PDFs, up to ' ~ max_attachment_megabytes ~ ' MB each and ' ~ max_total_megabytes ~ ' MB in total. Files are checked by their content, not just their name.'),
+          ('How does my team sign in?', 'With a one-time magic link sent to their email; there are no passwords. ' ~ ('Anyone can create an organization, then invite teammates by email and give each a role.' if signup_mode == 'open' else 'This deployment is invite-only, so ask an organization owner or administrator to add you.')),
+          ('Who can see a report?', 'Only members of the organization it was submitted to. Viewers can read reports and evidence, Managers can also change statuses and add notes, and Owners and Admins manage projects and members.'),
+          ('Where is our data stored?', 'In the Supabase project you configure: reports in Postgres with Row Level Security enabled, attachments in a private storage bucket. If you self-host, nothing leaves your infrastructure.'),
+          ('Does it replace our issue tracker?', 'It is designed to sit in front of it. Report Log collects and triages raw feedback; confirmed work can move into whatever tool your engineers already use, quoting the permanent report reference.'),
+        ] %}
+        {% for question, answer in faqs %}
+          <details class="disclosure group {{ card }} open:shadow-sm">
+            <summary class="flex items-center justify-between gap-gutter-md px-gutter-xl py-gutter-lg font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+              <span>{{ question }}</span>
+              <span class="disclosure-icon material-symbols-outlined text-[20px] {{ muted }} transition-transform" aria-hidden="true">expand_more</span>
+            </summary>
+            <p class="px-gutter-xl pb-gutter-xl -mt-1 font-body text-body-md {{ muted }}">{{ answer }}</p>
+          </details>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  {# ───────────────────────── Final CTA ───────────────────────── #}
+  <section aria-labelledby="cta-title">
+    <div class="{{ container }} py-16 md:py-24">
+      <div class="relative overflow-hidden rounded-lg bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-surface px-gutter-xl py-12 md:px-16 md:py-16 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-xl">
+        <div class="absolute inset-0 bg-dot-grid-inverse pointer-events-none" aria-hidden="true"></div>
+        <div class="relative max-w-xl flex flex-col gap-gutter-sm">
+          <h2 id="cta-title" class="font-headline text-headline-lg md:text-[30px] md:leading-[38px] tracking-tight">Give your testers a better way to report.</h2>
+          <p class="font-body text-body-lg opacity-85">Set up an organization and share your first intake link in a few minutes.</p>
+        </div>
+        <div class="relative flex flex-wrap gap-gutter-md">
+          {% if signup_mode == 'open' %}
+            <a href="{{ url_for('show_signup') }}" class="inline-flex items-center justify-center gap-2 px-gutter-xl py-3 rounded bg-white text-light-primary font-label text-label-lg hover:bg-white/90 transition-colors">
+              <span>Create your organization</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
             </a>
           {% endif %}
-          <a href="{{ url_for('show_login') }}" class="inline-flex items-center justify-center gap-2 px-gutter-lg py-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-lg transition-colors">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
-            <span>Workspace Sign In</span>
-          </a>
-          <a href="{{ url_for('show_report_form') }}" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-3 font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
-            <span>Try the public report form</span>
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
-          </a>
+          <a href="{{ url_for('show_login') }}" class="inline-flex items-center justify-center px-gutter-xl py-3 rounded border border-white/40 text-white font-label text-label-lg hover:bg-white/10 transition-colors">Sign in</a>
         </div>
       </div>
+    </div>
+  </section>
 
-      <!-- How Teams Use Report Log -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg pt-gutter-lg border-t border-light-outline-variant dark:border-dark-outline-variant">
-        <div class="p-gutter-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
-          <div class="w-8 h-8 rounded bg-light-primary-container/15 dark:bg-dark-primary-container/25 text-light-primary dark:text-dark-primary flex items-center justify-center mb-1">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">corporate_fare</span>
-          </div>
-          <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">1. Self-serve organizations</h2>
-          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Founders and QA leads sign up with a one-time magic link, create their organization, and invite teammates by role.
-          </p>
-        </div>
-
-        <div class="p-gutter-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
-          <div class="w-8 h-8 rounded bg-light-primary-container/15 dark:bg-dark-primary-container/25 text-light-primary dark:text-dark-primary flex items-center justify-center mb-1">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">link</span>
-          </div>
-          <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">2. Per-project intake links</h2>
-          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Share <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">/submit/&lt;org&gt;/&lt;project&gt;</span> with testers—no tester login required to send screenshots or screen videos.
-          </p>
-        </div>
-
-        <div class="p-gutter-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
-          <div class="w-8 h-8 rounded bg-light-primary-container/15 dark:bg-dark-primary-container/25 text-light-primary dark:text-dark-primary flex items-center justify-center mb-1">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield_lock</span>
-          </div>
-          <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">3. Isolated triage &amp; audit log</h2>
-          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Every organization's reports, private attachment URLs, diagnostics, and status history stay isolated inside its workspace.
-          </p>
-        </div>
+  {# ───────────────────────── Footer ───────────────────────── #}
+  <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="{{ container }} py-12 grid grid-cols-2 md:grid-cols-12 gap-gutter-xl">
+      <div class="col-span-2 md:col-span-5 flex flex-col gap-gutter-md">
+        <a class="inline-flex items-center gap-2 self-start font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface" href="{{ url_for('show_landing') }}">
+          <span class="w-7 h-7 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[14px] font-bold" aria-hidden="true">R</span>
+          <span>Report Log</span>
+        </a>
+        <p class="font-body text-body-sm {{ muted }} max-w-xs">Open-source bug reporting and tester feedback for product and QA teams.</p>
       </div>
-    </section>
-
-  </div>
+      {% for heading, links in [
+        ('Product', [('Features', '#features'), ('How it works', '#workflow'), ('Security', '#security'), ('FAQ', '#faq')]),
+        ('Testers', [('Send a report', url_for('show_report_form')), ('How reporting works', url_for('show_report_help'))]),
+        ('Project', [('GitHub', source_url), ('MIT License', license_url), ('Sign in', url_for('show_login'))]),
+      ] %}
+        {% set span = 'md:col-span-3' if loop.last else 'md:col-span-2' %}
+        <nav class="{{ span }} flex flex-col gap-gutter-sm" aria-label="{{ heading }}">
+          <h2 class="font-label text-label-sm uppercase tracking-wider {{ muted }}">{{ heading }}</h2>
+          {% for label, href in links %}
+            <a class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors" href="{{ href }}"{% if href in [source_url, license_url] %} rel="noopener" target="_blank"{% endif %}>{{ label }}</a>
+          {% endfor %}
+        </nav>
+      {% endfor %}
+    </div>
+    <div class="border-t border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="{{ container }} py-gutter-xl flex flex-col sm:flex-row gap-gutter-sm justify-between font-label text-label-md {{ muted }}">
+        <span>© {{ current_year }} Report Log contributors.</span>
+        <span>Released under the MIT License.</span>
+      </div>
+    </div>
+  </footer>
 {% endblock %}

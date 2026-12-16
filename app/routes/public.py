@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Header, Path, Request, UploadFile
@@ -56,11 +57,21 @@ RateLimiterDep = Annotated[FixedWindowRateLimiter, Depends(get_public_rate_limit
 @router.get("/", response_class=HTMLResponse)
 def show_landing(request: Request) -> HTMLResponse:
     settings = request.app.state.settings
+    source_url = str(settings.app_source_url).rstrip("/")
     return templates.TemplateResponse(
         request=request,
         name="public/landing.html",
         context={
             "signup_mode": settings.app_signup_mode,
+            "source_url": source_url,
+            "license_url": f"{source_url}/blob/master/LICENSE",
+            "canonical_url": str(settings.app_public_url).rstrip("/") + "/",
+            "current_year": datetime.now(UTC).year,
+            "max_attachments": settings.max_attachments_per_report,
+            "max_attachment_megabytes": settings.max_attachment_bytes // (1024 * 1024),
+            "max_total_megabytes": (
+                settings.max_report_attachment_bytes // (1024 * 1024)
+            ),
         },
     )
 

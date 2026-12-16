@@ -279,7 +279,7 @@ def test_cannot_remove_last_owner_of_organization() -> None:
 def test_landing_page_and_signup_are_publicly_accessible(client: TestClient) -> None:
     landing = client.get("/")
     assert landing.status_code == 200
-    assert "Create Your Organization" in landing.text
+    assert "Create your organization" in landing.text
     assert "/submit/" in landing.text
 
     signup = client.get("/signup", follow_redirects=False)

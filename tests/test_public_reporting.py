@@ -197,3 +197,33 @@ class FailingReportRepository:
 
     def create_report_submission(self, *args: object) -> object:
         raise RuntimeError("Database unavailable")
+
+
+def test_landing_page_presents_the_product_and_open_source_links(
+    client: TestClient,
+) -> None:
+    page = client.get("/")
+
+    assert page.status_code == 200
+    for anchor in ('id="workflow"', 'id="product"', 'id="features"'):
+        assert anchor in page.text
+    for anchor in ('id="security"', 'id="open-source"', 'id="faq"'):
+        assert anchor in page.text
+    assert "https://github.com/haneefojay/Report-Log-app" in page.text
+    assert "/blob/master/LICENSE" in page.text
+    assert '<meta name="description"' in page.text
+    assert "/signup" in page.text
+    assert "Up to 5 files per report" in page.text
+
+
+def test_landing_page_hides_self_serve_signup_when_invite_only() -> None:
+    settings = Settings(
+        app_environment="test", app_signup_mode="invite_only", _env_file=None
+    )
+    page = TestClient(create_app(settings)).get("/")
+
+    assert page.status_code == 200
+    assert "/signup" not in page.text
+    assert "Create your organization" not in page.text
+    assert "Sign in to your workspace" in page.text
+    assert "This deployment is invite-only" in page.text
