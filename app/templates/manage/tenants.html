@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Tenants &amp; Landlord Overview{% endblock %}
+{% block title %}All organizations — Platform admin{% endblock %}
 
 {% block header %}
   {% set crumbs = [('Platform admin', none, 'admin_panel_settings'), ('All organizations', none, 'domain')] %}
@@ -14,10 +14,10 @@
     <div class="pb-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant">
       <div class="inline-flex items-center gap-1.5 text-light-primary dark:text-dark-primary font-label text-label-sm uppercase tracking-wider mb-1">
         <span class="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
-        Software Administrator · Landlord
+        Platform admin
       </div>
       <h1 id="tenants-title" class="font-headline text-display-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-        Organizations &amp; Tenants
+        All organizations
       </h1>
       <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 max-w-2xl">
         Monitor every tenant organization across the platform, provision new organizations, and switch into any organization workspace to inspect or edit its settings.
@@ -52,7 +52,7 @@
         <strong class="font-mono text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ totals.members }}</strong>
       </div>
       <div class="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex flex-col gap-1">
-        <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">Tenant Reports</span>
+        <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">Organization reports</span>
         <strong class="font-mono text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ totals.reports }}</strong>
       </div>
     </section>
@@ -119,13 +119,12 @@
                     </div>
                     <div class="flex items-center gap-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 flex-wrap">
                       <span>{{ org.project_count }} {{ 'project' if org.project_count == 1 else 'projects' }}</span>
-                      <span>·</span>
+                      <span aria-hidden="true">·</span>
                       <span>{{ org.member_count }} {{ 'member' if org.member_count == 1 else 'members' }}</span>
-                      <span>·</span>
+                      <span aria-hidden="true">·</span>
                       <span>{{ org.report_count }} {{ 'report' if org.report_count == 1 else 'reports' }}</span>
-                      <span>·</span>
-                      <span class="font-mono text-mono-sm">Created {{ org.created_at|datetime }}</span>
                     </div>
+                    <div class="font-mono text-mono-sm text-light-outline dark:text-dark-outline mt-0.5">Created {{ org.created_at|datetime }}</div>
                   </div>
                 </div>
 

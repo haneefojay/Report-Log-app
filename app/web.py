@@ -14,8 +14,14 @@ templates = Jinja2Templates(directory=str(TEMPLATE_DIRECTORY))
 static_files = StaticFiles(directory=str(STATIC_DIRECTORY))
 
 
+_HUMANIZED_OVERRIDES = {"wont_fix": "Won’t Fix"}
+
+
 def humanize(value: Any) -> str:
-    return str(value).replace("_", " ").replace("-", " ").title()
+    text = str(value)
+    if text in _HUMANIZED_OVERRIDES:
+        return _HUMANIZED_OVERRIDES[text]
+    return text.replace("_", " ").replace("-", " ").title()
 
 
 def format_datetime(value: Any) -> str:

@@ -143,7 +143,7 @@ def test_landlord_can_create_view_and_select_organizations() -> None:
 
     page = client.get("/manage/tenants")
     assert page.status_code == 200
-    assert "Organizations &amp; Tenants" in page.text
+    assert "All organizations" in page.text
     csrf_token = _extract_csrf_token(page.text)
 
     created = client.post(

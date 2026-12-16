@@ -20,16 +20,17 @@
       <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
         <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
           <div class="flex items-center gap-gutter-md">
-            <a class="inline-flex items-center gap-2 font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface" href="{{ url_for('show_report_form') }}">
+            <a class="inline-flex items-center gap-2 shrink-0 whitespace-nowrap font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface" href="{{ url_for('show_report_form') }}">
               <span class="w-6 h-6 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[13px] font-bold">R</span>
               <span>Report Log</span>
-              <span class="text-xs px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label">Closed Testing</span>
+              <span class="hidden sm:inline text-xs px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label">Closed Testing</span>
             </a>
           </div>
           <div class="flex items-center gap-gutter-sm">
             <a class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors" href="{{ url_for('show_report_help') }}">
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">help_outline</span>
-              <span>How reporting works</span>
+              <span class="sm:hidden">Help</span>
+              <span class="hidden sm:inline">How reporting works</span>
             </a>
             <button id="theme-toggle-btn" data-theme-toggle type="button" aria-label="Toggle light/dark theme" title="Toggle theme" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
               <span id="theme-toggle-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>

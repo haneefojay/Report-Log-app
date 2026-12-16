@@ -78,7 +78,7 @@
           {% if is_administrator %}
             <a href="{{ url_for('manage_tenants') }}" class="inline-flex items-center gap-1.5 px-gutter-lg py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-md hover:bg-light-surface-container-high transition-colors">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">domain</span>
-              <span>Landlord Console</span>
+              <span>All organizations</span>
             </a>
           {% endif %}
         </div>
@@ -103,7 +103,7 @@
             {% if membership %}
               <span class="px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">{{ membership.role|humanize }}</span>
             {% elif is_administrator %}
-              <span class="px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Landlord</span>
+              <span class="px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Platform admin</span>
             {% endif %}
           </header>
 
@@ -317,7 +317,7 @@
                         <form method="post" action="{{ url_for('update_organization_member_role', membership_id=member.id) }}" class="flex items-center gap-1.5">
                           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                           <input type="hidden" name="tenant_id" value="{{ active_org.id }}">
-                          <select name="role" aria-label="Role for {{ member.email }}" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2 py-1 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                          <select name="role" aria-label="Role for {{ member.email }}" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container pl-2 pr-8 py-1 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
                             {% for role in tenant_roles %}
                               <option value="{{ role.value }}" {% if member.role == role %}selected{% endif %}>{{ role|humanize }}</option>
                             {% endfor %}
