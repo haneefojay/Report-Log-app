@@ -156,8 +156,15 @@ class ManagementService:
         reference: str,
         actor: InternalUser,
         action: ReportActionCommand,
+        tenant_scoped: bool = False,
     ) -> StoredReport:
-        if actor.role is not InternalRole.MANAGER:
+        """Apply a triage action.
+
+        Legacy reports (no organization) still require the global Manager role.
+        For organization reports the caller has already checked the actor's
+        organization role, and the database function re-checks it.
+        """
+        if not tenant_scoped and actor.role is not InternalRole.MANAGER:
             raise PermissionError("Only managers can update reports.")
         return self._repository.apply_action(
             reference=reference, actor_user_id=actor.id, action=action

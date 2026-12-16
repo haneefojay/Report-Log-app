@@ -123,7 +123,9 @@ class ManagementAuthenticationService:
         elif access_entry is not None:
             role = access_entry.internal_role
         elif self._signup_mode == "open" or is_member:
-            role = InternalRole.MANAGER
+            # Self-serve accounts get no global triage rights; what they can do
+            # inside an organization comes from their organization role.
+            role = InternalRole.VIEWER
         else:
             role = None
         if role is None:

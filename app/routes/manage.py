@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import Annotated
 from uuid import UUID
 
@@ -34,6 +35,10 @@ from app.services.management_auth import (
 )
 from app.services.tenant_service import TenantService
 from app.web import templates
+
+# Query value for reports that belong to no organization. Underscores are not
+# allowed in organization slugs, so this can never collide with a real one.
+UNASSIGNED_SCOPE = "_unassigned"
 
 router = APIRouter(prefix="/manage", tags=["internal management"])
 logger = logging.getLogger(__name__)
@@ -192,15 +197,26 @@ def manage_reports(
         )
 
     is_admin = _is_administrator(request, current_user)
-    available_orgs, active_org, membership, _ = _resolve_org_workspace(
-        request, current_user, requested_slug=org, is_admin=is_admin
+    wants_unassigned = (org or "").strip().lower() == UNASSIGNED_SCOPE
+    available_orgs, active_org, _, _ = _resolve_org_workspace(
+        request,
+        current_user,
+        requested_slug=None if wants_unassigned else org,
+        is_admin=is_admin,
     )
-    if not available_orgs and not is_admin:
-        legacy_entry = _safe_legacy_entry(management_service, current_user.email)
-        if legacy_entry is None:
-            return RedirectResponse(
-                url=request.url_for("show_onboarding"), status_code=303
-            )
+    # Reports sent through the shared /report form belong to no organization.
+    # The administrator and legacy access-directory reviewers can still triage
+    # them through an "Unassigned reports" scope.
+    can_view_unassigned = is_admin or (
+        _safe_legacy_entry(management_service, current_user.email) is not None
+    )
+    if not available_orgs and not can_view_unassigned:
+        return RedirectResponse(url=request.url_for("show_onboarding"), status_code=303)
+    viewing_unassigned = can_view_unassigned and (
+        wants_unassigned or active_org is None
+    )
+    if viewing_unassigned:
+        active_org = None
 
     tenant_service = get_tenant_service(request)
     projects = []
@@ -218,7 +234,7 @@ def manage_reports(
                 None,
             )
 
-    include_unscoped = active_org is None
+    include_unscoped = viewing_unassigned
     selected_status = _parse_filter(status, ReportStatus)
     selected_type = _parse_filter(report_type, ReportType)
     reports = management_service.list_reports(
@@ -273,7 +289,13 @@ def manage_reports(
             "active_org": active_org,
             "projects": projects,
             "public_form_path": public_form_path,
-            "active_org_name": active_org.name if active_org else None,
+            "active_org_name": (
+                active_org.name if active_org else "Unassigned reports"
+            ),
+            "can_view_unassigned": can_view_unassigned,
+            "viewing_unassigned": viewing_unassigned,
+            "unassigned_scope": UNASSIGNED_SCOPE,
+            "scope_slug": UNASSIGNED_SCOPE if viewing_unassigned else active_org.slug,
         },
     )
 
@@ -321,8 +343,33 @@ def manage_report_detail(
             "is_administrator": _is_administrator(request, current_user),
             "can_triage": _can_triage_report(request, current_user, detail.report),
             "active_org_name": _active_org_display_name(request),
+            **_report_scope_names(request, detail.report),
         },
     )
+
+
+def _report_scope_names(request: Request, report) -> dict[str, str | None]:
+    """Names of the report's own organization and project, for its breadcrumb."""
+    names: dict[str, str | None] = {
+        "report_org_name": None,
+        "report_project_name": None,
+    }
+    tenant_service = get_tenant_service(request)
+    if tenant_service is None or report.tenant_id is None:
+        return names
+    try:
+        org = tenant_service.get_organization_by_id(report.tenant_id)
+        project = (
+            tenant_service.get_project_by_id(report.project_id)
+            if report.project_id
+            else None
+        )
+    except Exception:
+        logger.warning("Unable to load organization names for a report.")
+        return names
+    names["report_org_name"] = org.name if org else None
+    names["report_project_name"] = project.name if project else None
+    return names
 
 
 @router.get("/access", response_class=HTMLResponse, response_model=None)
@@ -465,7 +512,10 @@ def update_report(
             duplicate_reference=duplicate_reference or None,
         )
         management_service.apply_action(
-            reference=reference, actor=current_user, action=action
+            reference=reference,
+            actor=current_user,
+            action=action,
+            tenant_scoped=detail.report.tenant_id is not None,
         )
     except (ValidationError, ValueError, PermissionError) as error:
         return _detail_redirect(reference, str(error))
@@ -752,9 +802,8 @@ def _redirect_with_feedback(
 
 
 def _active_org_display_name(request: Request) -> str | None:
-    context = getattr(request.state, "tenant_context", None)
-    if context is not None:
-        return context.tenant.name
+    # Only the signed-in session decides which organization the UI shows; the
+    # unauthenticated X-Tenant-Slug header must never influence it.
     slug = request.session.get("active_tenant_slug")
     if isinstance(slug, str) and slug:
         tenant_service = get_tenant_service(request)
@@ -960,7 +1009,16 @@ def complete_onboarding(
         org = tenant_service.create_organization(
             org_command, owner_user_id=current_user.id, owner_email=current_user.email
         )
-        tenant_service.create_project(org.id, project_command)
+        try:
+            tenant_service.create_project(org.id, project_command)
+        except Exception:
+            # Keep onboarding all-or-nothing so a retry is not blocked by an
+            # organization that was created without its first project.
+            try:
+                tenant_service.delete_organization(org.id)
+            except Exception:
+                logger.exception("Unable to roll back a partially created org.")
+            raise
         request.session["active_tenant_slug"] = org.slug
     except (ValidationError, ValueError) as exc:
         return _onboarding_response(
@@ -1106,12 +1164,13 @@ def update_organization_settings(
     name: Annotated[str, Form(max_length=160)],
     slug: Annotated[str, Form(max_length=64)],
     logo_url: Annotated[str | None, Form(max_length=500)] = None,
+    tenant_id: Annotated[UUID | None, Form()] = None,
     csrf_token: Annotated[str | None, Form(max_length=200)] = None,
 ) -> RedirectResponse | HTMLResponse:
-    guard = _require_org_editor(request, csrf_token)
-    if isinstance(guard, (RedirectResponse, HTMLResponse)):
-        return guard
-    _, tenant_service, active_org = guard
+    editor = _require_org_editor(request, csrf_token, tenant_id)
+    if isinstance(editor, (RedirectResponse, HTMLResponse)):
+        return editor
+    tenant_service, active_org = editor.tenant_service, editor.org
     try:
         command = UpdateOrganizationCommand(
             name=name, slug=slug, logo_url=logo_url or None
@@ -1138,12 +1197,13 @@ def create_organization_project(
     slug: Annotated[str, Form(max_length=64)],
     description: Annotated[str | None, Form(max_length=1000)] = None,
     is_public: Annotated[str | None, Form(max_length=16)] = None,
+    tenant_id: Annotated[UUID | None, Form()] = None,
     csrf_token: Annotated[str | None, Form(max_length=200)] = None,
 ) -> RedirectResponse | HTMLResponse:
-    guard = _require_org_editor(request, csrf_token)
-    if isinstance(guard, (RedirectResponse, HTMLResponse)):
-        return guard
-    _, tenant_service, active_org = guard
+    editor = _require_org_editor(request, csrf_token, tenant_id)
+    if isinstance(editor, (RedirectResponse, HTMLResponse)):
+        return editor
+    tenant_service, active_org = editor.tenant_service, editor.org
     try:
         command = CreateProjectCommand(
             name=name,
@@ -1170,12 +1230,13 @@ def update_organization_project(
     slug: Annotated[str, Form(max_length=64)],
     description: Annotated[str | None, Form(max_length=1000)] = None,
     is_public: Annotated[str | None, Form(max_length=16)] = None,
+    tenant_id: Annotated[UUID | None, Form()] = None,
     csrf_token: Annotated[str | None, Form(max_length=200)] = None,
 ) -> RedirectResponse | HTMLResponse:
-    guard = _require_org_editor(request, csrf_token)
-    if isinstance(guard, (RedirectResponse, HTMLResponse)):
-        return guard
-    _, tenant_service, active_org = guard
+    editor = _require_org_editor(request, csrf_token, tenant_id)
+    if isinstance(editor, (RedirectResponse, HTMLResponse)):
+        return editor
+    tenant_service, active_org = editor.tenant_service, editor.org
     try:
         command = UpdateProjectCommand(
             name=name,
@@ -1200,16 +1261,21 @@ def invite_organization_member(
     email: Annotated[str, Form(max_length=254)],
     role: Annotated[str, Form(max_length=16)] = "viewer",
     display_name: Annotated[str | None, Form(max_length=160)] = None,
+    tenant_id: Annotated[UUID | None, Form()] = None,
     csrf_token: Annotated[str | None, Form(max_length=200)] = None,
 ) -> RedirectResponse | HTMLResponse:
-    guard = _require_org_editor(request, csrf_token)
-    if isinstance(guard, (RedirectResponse, HTMLResponse)):
-        return guard
-    _, tenant_service, active_org = guard
+    editor = _require_org_editor(request, csrf_token, tenant_id)
+    if isinstance(editor, (RedirectResponse, HTMLResponse)):
+        return editor
+    tenant_service, active_org = editor.tenant_service, editor.org
     try:
         command = InviteMemberCommand(
             email=email, role=TenantRole(role), display_name=display_name or None
         )
+        if command.role is TenantRole.OWNER and not editor.is_owner:
+            return _redirect_with_feedback(
+                "/manage/organization", "Only an Owner can add another Owner."
+            )
         tenant_service.invite_member(active_org.id, command)
     except (ValidationError, ValueError) as exc:
         return _redirect_with_feedback("/manage/organization", _friendly_error(exc))
@@ -1226,18 +1292,26 @@ def update_organization_member_role(
     request: Request,
     membership_id: UUID,
     role: Annotated[str, Form(max_length=16)],
+    tenant_id: Annotated[UUID | None, Form()] = None,
     csrf_token: Annotated[str | None, Form(max_length=200)] = None,
 ) -> RedirectResponse | HTMLResponse:
-    guard = _require_org_editor(request, csrf_token)
-    if isinstance(guard, (RedirectResponse, HTMLResponse)):
-        return guard
-    _, tenant_service, active_org = guard
+    editor = _require_org_editor(request, csrf_token, tenant_id)
+    if isinstance(editor, (RedirectResponse, HTMLResponse)):
+        return editor
+    tenant_service, active_org = editor.tenant_service, editor.org
     try:
         target_role = TenantRole(role)
         members = tenant_service.list_members(active_org.id)
         target = next((m for m in members if m.id == membership_id), None)
         if target is None:
             return _redirect_with_feedback("/manage/organization", "Member not found.")
+        if (
+            target.role is TenantRole.OWNER or target_role is TenantRole.OWNER
+        ) and not editor.is_owner:
+            return _redirect_with_feedback(
+                "/manage/organization",
+                "Only an Owner can grant the Owner role or change an Owner.",
+            )
         owner_count = sum(1 for m in members if m.role is TenantRole.OWNER)
         if (
             target.role is TenantRole.OWNER
@@ -1267,17 +1341,22 @@ def update_organization_member_role(
 def remove_organization_member(
     request: Request,
     membership_id: UUID,
+    tenant_id: Annotated[UUID | None, Form()] = None,
     csrf_token: Annotated[str | None, Form(max_length=200)] = None,
 ) -> RedirectResponse | HTMLResponse:
-    guard = _require_org_editor(request, csrf_token)
-    if isinstance(guard, (RedirectResponse, HTMLResponse)):
-        return guard
-    _, tenant_service, active_org = guard
+    editor = _require_org_editor(request, csrf_token, tenant_id)
+    if isinstance(editor, (RedirectResponse, HTMLResponse)):
+        return editor
+    tenant_service, active_org = editor.tenant_service, editor.org
     try:
         members = tenant_service.list_members(active_org.id)
         target = next((m for m in members if m.id == membership_id), None)
         if target is None:
             return _redirect_with_feedback("/manage/organization", "Member not found.")
+        if target.role is TenantRole.OWNER and not editor.is_owner:
+            return _redirect_with_feedback(
+                "/manage/organization", "Only an Owner can remove an Owner."
+            )
         owner_count = sum(1 for m in members if m.role is TenantRole.OWNER)
         if target.role is TenantRole.OWNER and owner_count <= 1:
             return _redirect_with_feedback(
@@ -1340,9 +1419,30 @@ def _resolve_org_workspace(
     return available_orgs, active_org, membership, None
 
 
+@dataclass(frozen=True)
+class _OrgEditor:
+    user: InternalUser
+    tenant_service: TenantService
+    org: Organization
+    membership: TenantMembership | None
+    is_admin: bool
+
+    @property
+    def is_owner(self) -> bool:
+        return self.is_admin or (
+            self.membership is not None and self.membership.role is TenantRole.OWNER
+        )
+
+
 def _require_org_editor(
-    request: Request, csrf_token: str | None
-) -> tuple[InternalUser, TenantService, Organization] | RedirectResponse | HTMLResponse:
+    request: Request, csrf_token: str | None, tenant_id: UUID | None
+) -> _OrgEditor | RedirectResponse | HTMLResponse:
+    """Authorise an organization settings change for the org shown on the page.
+
+    Mutations always name their organization explicitly (a hidden ``tenant_id``
+    field) so a stale session or a second browser tab can never redirect a
+    change to a different organization.
+    """
     current_user = _require_current_user_or_redirect(request)
     if isinstance(current_user, RedirectResponse):
         return current_user
@@ -1355,14 +1455,31 @@ def _require_org_editor(
         return _redirect_with_feedback(
             "/manage/organization", "Tenant service is unavailable."
         )
-    is_admin = _is_administrator(request, current_user)
-    _, active_org, membership, _ = _resolve_org_workspace(
-        request, current_user, requested_slug=None, is_admin=is_admin
-    )
-    if active_org is None:
+    if tenant_id is None:
         return _redirect_with_feedback(
-            "/manage/organization", "Select or create an organization first."
+            "/manage/organization", "This page is out of date. Reload and try again."
         )
+    is_admin = _is_administrator(request, current_user)
+    try:
+        available_orgs: list[Organization] = (
+            list(tenant_service.list_all_organizations())
+            if is_admin
+            else tenant_service.list_user_organizations(
+                current_user.id, email=current_user.email
+            )
+        )
+    except Exception:
+        logger.exception("Unable to load organizations for an edit.")
+        return _redirect_with_feedback(
+            "/manage/organization", "Could not load your organizations."
+        )
+    org = next((item for item in available_orgs if item.id == tenant_id), None)
+    if org is None:
+        return _redirect_with_feedback(
+            "/manage/organization", "You do not have access to that organization."
+        )
+    membership = tenant_service.get_user_membership(org.id, current_user.id)
+    request.session["active_tenant_slug"] = org.slug
     can_edit = is_admin or (
         membership is not None and membership.role.can_manage_settings
     )
@@ -1372,7 +1489,13 @@ def _require_org_editor(
             "Only an organization Owner, Admin, or Instance Administrator "
             "can edit settings.",
         )
-    return current_user, tenant_service, active_org
+    return _OrgEditor(
+        user=current_user,
+        tenant_service=tenant_service,
+        org=org,
+        membership=membership,
+        is_admin=is_admin,
+    )
 
 
 def _safe_legacy_entry(management_service: ManagementService, email: str):

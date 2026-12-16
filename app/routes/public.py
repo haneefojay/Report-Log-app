@@ -1,9 +1,20 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Header, Path, Request, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Header,
+    Path,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
@@ -56,11 +67,21 @@ RateLimiterDep = Annotated[FixedWindowRateLimiter, Depends(get_public_rate_limit
 @router.get("/", response_class=HTMLResponse)
 def show_landing(request: Request) -> HTMLResponse:
     settings = request.app.state.settings
+    source_url = str(settings.app_source_url).rstrip("/")
     return templates.TemplateResponse(
         request=request,
         name="public/landing.html",
         context={
             "signup_mode": settings.app_signup_mode,
+            "source_url": source_url,
+            "license_url": f"{source_url}/blob/master/LICENSE",
+            "canonical_url": str(settings.app_public_url).rstrip("/") + "/",
+            "current_year": datetime.now(UTC).year,
+            "max_attachments": settings.max_attachments_per_report,
+            "max_attachment_megabytes": settings.max_attachment_bytes // (1024 * 1024),
+            "max_total_megabytes": (
+                settings.max_report_attachment_bytes // (1024 * 1024)
+            ),
         },
     )
 
@@ -83,9 +104,9 @@ def show_project_report_form(
     org_slug: Annotated[str, Path(max_length=64)],
     project_slug: Annotated[str, Path(max_length=64)],
 ) -> HTMLResponse:
-    resolved = _resolve_public_project(request, org_slug, project_slug)
-    if resolved is None:
-        return _unavailable_project_response(request, org_slug, project_slug)
+    resolved = _resolve_or_unavailable(request, org_slug, project_slug)
+    if isinstance(resolved, HTMLResponse):
+        return resolved
     org, project = resolved
     return _report_form_response(
         request,
@@ -171,9 +192,9 @@ def submit_project_report(
     attachments: Annotated[list[UploadFile] | None, File()] = None,
     user_agent: Annotated[str | None, Header()] = None,
 ) -> HTMLResponse | RedirectResponse:
-    resolved = _resolve_public_project(request, org_slug, project_slug)
-    if resolved is None:
-        return _unavailable_project_response(request, org_slug, project_slug)
+    resolved = _resolve_or_unavailable(request, org_slug, project_slug)
+    if isinstance(resolved, HTMLResponse):
+        return resolved
     org, project = resolved
     return _handle_report_submission(
         request=request,
@@ -200,15 +221,24 @@ def submit_project_report(
 def show_report_thanks(
     request: Request,
     reference: Annotated[str, Path(pattern=r"^RPT-\d{8}-[A-Z0-9]{8}$")],
-    org: Annotated[str | None, Header()] = None,
+    org: Annotated[str | None, Query(max_length=64)] = None,
+    project: Annotated[str | None, Query(max_length=64)] = None,
 ) -> HTMLResponse:
-    org_slug = request.query_params.get("org")
-    project_slug = request.query_params.get("project")
-    return_url = (
-        f"/submit/{org_slug}/{project_slug}"
-        if org_slug and project_slug
-        else str(request.url_for("show_report_form"))
-    )
+    return_url = str(request.url_for("show_report_form"))
+    if org and project:
+        try:
+            resolved = _resolve_public_project(request, org, project)
+        except _TenantLookupError:
+            resolved = None
+        if resolved is not None:
+            resolved_org, resolved_project = resolved
+            return_url = str(
+                request.url_for(
+                    "show_project_report_form",
+                    org_slug=resolved_org.slug,
+                    project_slug=resolved_project.slug,
+                )
+            )
     return templates.TemplateResponse(
         request=request,
         name="report/thanks.html",
@@ -327,6 +357,10 @@ def _handle_report_submission(
     return RedirectResponse(url=thanks_url, status_code=303)
 
 
+class _TenantLookupError(RuntimeError):
+    """The tenant store could not be reached (distinct from "not found")."""
+
+
 def _resolve_public_project(
     request: Request, org_slug: str, project_slug: str
 ) -> tuple[Organization, Project] | None:
@@ -338,25 +372,46 @@ def _resolve_public_project(
         if org is None:
             return None
         project = tenant_service.get_project_by_slug(org.id, project_slug)
-        if project is None or not project.is_public:
-            return None
-        return org, project
-    except Exception:
+    except Exception as error:
         logger.warning(
             "Failed to resolve public project %s/%s.", org_slug, project_slug
         )
+        raise _TenantLookupError from error
+    if project is None or not project.is_public:
         return None
+    return org, project
+
+
+def _resolve_or_unavailable(
+    request: Request, org_slug: str, project_slug: str
+) -> tuple[Organization, Project] | HTMLResponse:
+    try:
+        resolved = _resolve_public_project(request, org_slug, project_slug)
+    except _TenantLookupError:
+        return _unavailable_project_response(
+            request, org_slug, project_slug, temporarily=True
+        )
+    if resolved is None:
+        return _unavailable_project_response(request, org_slug, project_slug)
+    return resolved
 
 
 def _unavailable_project_response(
-    request: Request, org_slug: str, project_slug: str
+    request: Request, org_slug: str, project_slug: str, *, temporarily: bool = False
 ) -> HTMLResponse:
-    return templates.TemplateResponse(
+    response = templates.TemplateResponse(
         request=request,
         name="report/unavailable.html",
-        context={"org_slug": org_slug, "project_slug": project_slug},
-        status_code=404,
+        context={
+            "org_slug": org_slug,
+            "project_slug": project_slug,
+            "temporarily_unavailable": temporarily,
+        },
+        status_code=503 if temporarily else 404,
     )
+    if temporarily:
+        response.headers["Retry-After"] = "120"
+    return response
 
 
 def _report_form_response(

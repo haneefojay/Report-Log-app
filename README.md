@@ -1,85 +1,108 @@
-# Feedback & Issue Tracker
+# Report Log
 
-A small FastAPI application for collecting and managing closed-test feedback. Its scope is deliberately limited to **Collect → Organise → Track → Resolve**.
+Open-source, multi-tenant bug reporting and tester feedback. Testers report without an account; your team triages evidence privately on an immutable audit trail. The scope is deliberately limited to **Collect → Organise → Track → Resolve**: no sprint boards, story points, or roadmaps.
 
-The product decisions are recorded in [PRD.md](PRD.md); the delivery sequence is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
-Deployment, monitoring, backup, and reviewer procedures are in [OPERATIONS.md](OPERATIONS.md).
-The tester message, pilot routine, and deployment hand-off are in [PILOT_LAUNCH.md](PILOT_LAUNCH.md).
+- Product decisions: [PRD.md](PRD.md) and [PRODUCT.md](PRODUCT.md)
+- Delivery sequence: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
+- Deployment, monitoring, backups, reviewer procedures: [OPERATIONS.md](OPERATIONS.md)
+- Pilot routine and tester message: [PILOT_LAUNCH.md](PILOT_LAUNCH.md)
+- Visual system: [DESIGN.md](DESIGN.md)
 
-## Current status
+Released under the [MIT License](LICENSE).
 
-This repository now contains the public report flow at `/report` and the internal management workspace:
+## What's in the app
 
-- `/manage/login` — allowlisted passwordless magic-link sign-in;
-- `/manage/reports` — counts, search, status/type filters, and report queue;
-- `/manage/reports/{reference}` — report context, private attachments, immutable history, and manager-only lifecycle actions.
+| Route | Who | Purpose |
+| --- | --- | --- |
+| `/` | Public | Product landing page. |
+| `/submit/{org}/{project}` | Testers | Per-project public report form (no account). Projects can switch public intake off. |
+| `/report` | Testers | Shared form for reports that belong to no organization (legacy pilot flow). |
+| `/report/help` | Public | How reporting works, file limits, privacy. |
+| `/manage/login` (`?mode=signup`) | Team | Passwordless magic-link sign-in / sign-up. |
+| `/manage/onboarding` | New users | Create an organization and its first project. |
+| `/manage/reports` | Members | Report queue: status counts, search, status/type/project filters, organization switcher. The administrator and legacy reviewers also get an **Unassigned reports** scope for `/report` submissions. |
+| `/manage/reports/{reference}` | Members | Report detail: context, private attachments, history, and triage actions for Owners, Admins, and Managers. |
+| `/manage/organization` | Members | Organization profile, projects and intake links, members and roles (editable by Owners and Admins; only Owners can grant or change the Owner role). |
+| `/manage/tenants` | Administrator | Platform admin: every organization on the deployment. |
+| `/manage/access` | Administrator | Legacy access directory for internal reviewers and the tester roster. |
 
-Without Supabase credentials, development mode uses an in-memory data and attachment store so the public flow can be explored safely. That data disappears on restart. Production configuration requires Supabase and uses the private bucket plus the transactional report-submission RPC.
+Without Supabase credentials, development mode uses an in-memory data and attachment store so the public flow can be explored safely. That data disappears on restart. Production requires Supabase and uses the private bucket plus server-only database functions.
 
 ## Local setup
 
 1. Install Python 3.12 and [uv](https://docs.astral.sh/uv/).
-2. Copy `.env.example` to `.env` and set production values only in your secret manager or local `.env` file.
-3. Install the locked dependencies:
+2. Copy `.env.example` to `.env`. Keep production values in your secret manager.
+3. Install the locked dependencies and start the development server:
 
-   ```powershell
+   ```bash
    uv sync
-   ```
-
-4. Start the development server:
-
-   ```powershell
    uv run fastapi dev
    ```
 
-5. Confirm `http://127.0.0.1:8000/health` returns a healthy JSON response.
+4. Open `http://127.0.0.1:8000/` and confirm `http://127.0.0.1:8000/health` returns healthy JSON.
+
+## Configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_ENVIRONMENT` | `development`, `test`, or `production`. |
+| `APP_SIGNUP_MODE` | `open` (default): anyone can request a magic link and create an organization. `invite_only`: only the administrator, active access-directory entries, and invited organization members can sign in. Self-serve accounts receive the global **Viewer** role; what they can do inside an organization comes from their organization role. |
+| `APP_SESSION_SECRET` | At least 32 characters in production. |
+| `APP_PUBLIC_URL` | Public base URL; used for magic-link redirects and intake links. HTTPS in production. |
+| `APP_ALLOWED_HOSTS` | Comma-separated hosts accepted in production. |
+| `APP_ADMINISTRATOR_EMAIL` | The single platform administrator. |
+| `APP_SOURCE_URL` | Source repository linked from the landing page. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase access. Never expose the service-role key to a browser or logs. |
+| `MAX_ATTACHMENTS_PER_REPORT`, `MAX_ATTACHMENT_BYTES`, `MAX_REPORT_ATTACHMENT_BYTES` | Upload limits (shown to testers and on the landing page). |
+| `PUBLIC_SUBMISSION_RATE_*`, `MANAGEMENT_LOGIN_RATE_*` | Per-process rate limits. Add an edge/WAF limit in production too. |
 
 ## Quality checks
 
-```powershell
+```bash
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest
 ```
 
+## Styles
+
+Templates use Tailwind utility classes compiled ahead of time into `app/static/app.css`, which is committed, so the Python app needs no Node.js at runtime. After changing classes in `app/templates/**` or `app/static/src/app.css`, rebuild:
+
+```bash
+npm install
+npm run build:css   # or: npm run watch:css
+```
+
+Design tokens (colours, type scale, spacing) live in `tailwind.config.js`.
+
 ## Supabase setup
 
-Create separate development and production Supabase projects. Run the SQL migration in `supabase/migrations/` against the development project before connecting the app to it. The migration creates all v1 tables, enables Row Level Security, creates a private `report-attachments` bucket, and deliberately creates **no** direct browser policies. The FastAPI server is the only v1 data/storage client.
+Create separate development and production Supabase projects. Apply every file in `supabase/migrations/` in filename order:
 
-Never expose `SUPABASE_SERVICE_ROLE_KEY` to a browser, commit it to the repository, or include it in logs.
+1. `20260814231500_initial_schema.sql`: tables, Row Level Security, private `report-attachments` bucket.
+2. `20260815010000_create_report_submission_rpc.sql`, `20260815013000_grant_report_submission_rpc_to_service_role.sql`, `20260815014500_run_report_submission_rpc_as_function_owner.sql`: transactional report submission.
+3. `20260815100000_add_management_rpcs.sql`: queue, detail, and triage functions.
+4. `20260815160000_add_secure_access_directory.sql`: access directory.
+5. `20261115120000_add_multi_tenant_foundation.sql`: organizations, projects, memberships.
+6. `20261201113000_add_tenant_management_rpcs.sql`: organization management functions.
+7. `20261202230500_add_tenant_scoped_reports.sql`: organization-scoped submission and queue.
+8. `20261216090000_harden_tenant_report_actions.sql`: per-organization triage permissions, same-organization duplicate links, and onboarding rollback.
 
-## Enabling the internal workspace
+All functions are granted only to `service_role`; there are deliberately no browser policies. The FastAPI server is the only data and storage client.
 
-1. Apply `supabase/migrations/20260815100000_add_management_rpcs.sql`, then `supabase/migrations/20260815160000_add_secure_access_directory.sql`. They add server-only management and access-directory functions, granted only to `service_role`.
-2. In Supabase **Authentication → URL Configuration**, add this exact redirect URL for each environment:
+### Enabling the workspace
 
-   ```text
-   http://127.0.0.1:8000/manage/auth/callback
-   ```
+1. In Supabase **Authentication → URL Configuration**, add the callback for each environment, for example `http://127.0.0.1:8000/manage/auth/callback` (use the HTTPS equivalent in production).
+2. Set `APP_PUBLIC_URL`, `APP_ADMINISTRATOR_EMAIL`, and `APP_SIGNUP_MODE` in `.env`, then restart.
+3. Visit `/manage/login`, sign in as the administrator, and create an organization (or let users self-serve through `/signup` when sign-up is open).
+4. Share each project's intake link (`/submit/{org}/{project}`) with testers.
 
-   Use the deployed HTTPS equivalent in production.
-3. Add the following to `.env`, using the real, lower-case email address of the single administrator:
-
-   ```env
-   APP_PUBLIC_URL=http://127.0.0.1:8000
-   APP_ADMINISTRATOR_EMAIL=admin@example.com
-   ```
-
-   The administrator email is the only value that remains in the environment. It can sign in as a manager and is the only account permitted to manage the directory. Remove the legacy `APP_MANAGEMENT_EMAIL_ALLOWLIST` and `APP_INITIAL_MANAGER_EMAILS` values once the migration is live.
-4. Restart the server, visit `http://127.0.0.1:8000/manage/login`, and sign in using the administrator email. Open **Access directory** to add internal reviewers and tester roster records. Internal records control magic-link eligibility and can be Viewer or Manager; tester records are private roster data and do not add a login requirement to the public report form.
-5. Confirm the user record with:
-
-   ```sql
-   select email, role, active, created_at
-   from public.internal_users
-   order by created_at;
-   ```
-
-The default Supabase magic-link template works with the browser callback. For an optional server-side email-template callback later, the app also accepts Supabase `token_hash` links at `/manage/auth/callback`.
+The default Supabase magic-link template works with the browser callback. The app also accepts Supabase `token_hash` links at `/manage/auth/callback` for a server-side email template.
 
 ## Before production
 
-- Set `APP_ENVIRONMENT=production` and a strong `APP_SESSION_SECRET`.
-- Configure the real Supabase URL and service-role key in the hosting provider's secret manager.
-- Apply and verify the migration in production.
-- Configure backups/PITR, private attachment retention, monitoring, and the restore procedure described in the implementation plan.
+- Set `APP_ENVIRONMENT=production`, a strong `APP_SESSION_SECRET`, and an HTTPS `APP_PUBLIC_URL`.
+- Decide on `APP_SIGNUP_MODE` (`invite_only` for a closed pilot).
+- Configure the Supabase URL and service-role key in the hosting provider's secret manager.
+- Apply and verify all migrations in production.
+- Configure backups/PITR, attachment retention, monitoring, and the restore procedure in [OPERATIONS.md](OPERATIONS.md).

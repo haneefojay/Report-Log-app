@@ -1,0 +1,35 @@
+{#- Shared status colour mapping so every screen uses the same semantics:
+    active work is blue, needs-a-decision is amber, done is green, and
+    closed-without-change states are neutral slate. -#}
+{%- macro status_tone(value) -%}
+  {%- if value in ['new', 'reviewing', 'in_progress'] -%}info
+  {%- elif value == 'resolved' -%}success
+  {%- elif value in ['cannot_reproduce', 'deferred'] -%}warning
+  {%- else -%}neutral
+  {%- endif -%}
+{%- endmacro -%}
+
+{%- macro status_dot_class(value) -%}
+  {%- set tone = status_tone(value) -%}
+  {%- if tone == 'info' -%}bg-info
+  {%- elif tone == 'success' -%}bg-success
+  {%- elif tone == 'warning' -%}bg-warning
+  {%- else -%}bg-light-outline dark:bg-dark-outline
+  {%- endif -%}
+{%- endmacro -%}
+
+{%- macro status_pill_class(value) -%}
+  {%- set tone = status_tone(value) -%}
+  {%- if tone == 'info' -%}bg-info-container text-on-info-container
+  {%- elif tone == 'success' -%}bg-success-container text-on-success-container
+  {%- elif tone == 'warning' -%}bg-warning-container text-on-warning-container
+  {%- else -%}bg-light-surface-container-high dark:bg-dark-surface-container-highest text-light-on-surface-variant dark:text-dark-on-surface-variant
+  {%- endif -%}
+{%- endmacro -%}
+
+{%- macro status_pill(value, label) -%}
+<span class="inline-flex items-center gap-1.5 px-gutter-sm py-0.5 rounded-full whitespace-nowrap {{ status_pill_class(value) }}">
+  <span class="w-1.5 h-1.5 rounded-full {{ status_dot_class(value) }}" aria-hidden="true"></span>
+  <span class="font-label text-label-sm">{{ label }}</span>
+</span>
+{%- endmacro -%}

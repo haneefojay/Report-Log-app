@@ -143,7 +143,7 @@ def test_landlord_can_create_view_and_select_organizations() -> None:
 
     page = client.get("/manage/tenants")
     assert page.status_code == 200
-    assert "Organizations &amp; Tenants" in page.text
+    assert "All organizations" in page.text
     csrf_token = _extract_csrf_token(page.text)
 
     created = client.post(
@@ -184,6 +184,7 @@ def test_organization_settings_edit_projects_and_members() -> None:
         "/manage/organization/settings",
         data={
             "csrf_token": csrf_token,
+            "tenant_id": str(org.id),
             "name": "Beta Labs",
             "slug": "beta-labs",
             "logo_url": "https://example.com/beta.png",
@@ -199,6 +200,7 @@ def test_organization_settings_edit_projects_and_members() -> None:
         "/manage/organization/projects",
         data={
             "csrf_token": csrf_token,
+            "tenant_id": str(org.id),
             "name": "iOS App",
             "slug": "ios-app",
             "description": "Mobile beta",
@@ -214,6 +216,7 @@ def test_organization_settings_edit_projects_and_members() -> None:
         "/manage/organization/members",
         data={
             "csrf_token": csrf_token,
+            "tenant_id": str(org.id),
             "email": member_user.email,
             "role": "viewer",
         },
@@ -236,6 +239,7 @@ def test_organization_settings_edit_projects_and_members() -> None:
         "/manage/organization/settings",
         data={
             "csrf_token": viewer_csrf,
+            "tenant_id": str(org.id),
             "name": "Hijacked Name",
             "slug": "beta-labs",
         },
@@ -269,7 +273,7 @@ def test_cannot_remove_last_owner_of_organization() -> None:
 
     res = client.post(
         f"/manage/organization/members/{owner_membership.id}/remove",
-        data={"csrf_token": csrf_token},
+        data={"csrf_token": csrf_token, "tenant_id": str(org.id)},
         follow_redirects=True,
     )
     assert "Cannot remove the last Owner" in res.text
@@ -279,7 +283,7 @@ def test_cannot_remove_last_owner_of_organization() -> None:
 def test_landing_page_and_signup_are_publicly_accessible(client: TestClient) -> None:
     landing = client.get("/")
     assert landing.status_code == 200
-    assert "Create Your Organization" in landing.text
+    assert "Create your organization" in landing.text
     assert "/submit/" in landing.text
 
     signup = client.get("/signup", follow_redirects=False)

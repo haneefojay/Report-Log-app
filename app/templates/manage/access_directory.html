@@ -3,29 +3,8 @@
 {% block title %}Access Directory — Administrator{% endblock %}
 
 {% block header %}
-  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
-    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
-      <div class="flex items-center gap-gutter-md min-w-0">
-        <a href="{{ url_for('manage_reports') }}" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors shrink-0">
-          <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">arrow_back</span>
-          <span class="font-label text-label-lg">Report Queue</span>
-        </a>
-
-        <span class="hidden sm:inline-block h-4 w-px bg-light-outline-variant dark:bg-dark-outline-variant" aria-hidden="true"></span>
-
-        <nav aria-label="Workspace context" class="hidden sm:flex items-center gap-gutter-sm min-w-0">
-          <div class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
-            <span class="w-4 h-4 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm flex items-center justify-center" aria-hidden="true">A</span>
-            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Access Directory</span>
-          </div>
-        </nav>
-      </div>
-
-      <div class="flex items-center gap-gutter-sm shrink-0">
-        {% include "components/manage_nav_actions.html" %}
-      </div>
-    </div>
-  </header>
+  {% set crumbs = [('Platform admin', url_for('manage_tenants'), 'admin_panel_settings'), ('Access directory', none, 'group')] %}
+  {% include "components/manage_header.html" %}
 {% endblock %}
 
 {% block content %}

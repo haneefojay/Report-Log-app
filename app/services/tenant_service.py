@@ -36,6 +36,8 @@ class TenantRepository(Protocol):
         self, tenant_id: UUID, command: UpdateOrganizationCommand
     ) -> Organization: ...
 
+    def delete_organization(self, tenant_id: UUID) -> None: ...
+
     def list_all_organizations(self) -> list[OrganizationOverview]: ...
 
     def list_user_organizations(
@@ -156,6 +158,19 @@ class InMemoryTenantRepository:
         )
         self.organizations[tenant_id] = updated
         return updated
+
+    def delete_organization(self, tenant_id: UUID) -> None:
+        self.organizations.pop(tenant_id, None)
+        for project_id in [
+            pid
+            for pid, project in self.projects.items()
+            if project.tenant_id == tenant_id
+        ]:
+            del self.projects[project_id]
+        for membership_id in [
+            mid for mid, m in self.memberships.items() if m.tenant_id == tenant_id
+        ]:
+            del self.memberships[membership_id]
 
     def list_all_organizations(self) -> list[OrganizationOverview]:
         overviews: list[OrganizationOverview] = []
@@ -397,6 +412,11 @@ class SupabaseTenantRepository:
         )
         return Organization.model_validate(_single_result(data))
 
+    def delete_organization(self, tenant_id: UUID) -> None:
+        self._client.rpc(
+            "tenant_delete_organization", {"p_tenant_id": str(tenant_id)}
+        ).execute()
+
     def list_all_organizations(self) -> list[OrganizationOverview]:
         data = self._client.rpc("tenant_list_all_organizations").execute().data
         return [OrganizationOverview.model_validate(item) for item in data or []]
@@ -610,6 +630,9 @@ class TenantService:
         self, tenant_id: UUID, command: UpdateOrganizationCommand
     ) -> Organization:
         return self._repository.update_organization(tenant_id, command)
+
+    def delete_organization(self, tenant_id: UUID) -> None:
+        self._repository.delete_organization(tenant_id)
 
     def list_all_organizations(self) -> list[OrganizationOverview]:
         return self._repository.list_all_organizations()

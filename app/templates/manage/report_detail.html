@@ -1,40 +1,11 @@
 {% extends "base.html" %}
+{% from "components/status.html" import status_pill %}
 
 {% block title %}{{ detail.report.reference }} — Report Detail{% endblock %}
 
 {% block header %}
-  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
-    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
-
-      <!-- Left: Return to Queue + Org / Project Context -->
-      <div class="flex items-center gap-gutter-md min-w-0">
-        <a href="{{ url_for('manage_reports') }}" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change shrink-0">
-          <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">arrow_back</span>
-          <span class="font-label text-label-lg">Report Queue</span>
-        </a>
-
-        <span class="hidden sm:inline-block h-4 w-px bg-light-outline-variant dark:bg-dark-outline-variant" aria-hidden="true"></span>
-
-        <!-- Organization & Project Context -->
-        <nav aria-label="Workspace context" class="hidden sm:flex items-center gap-gutter-sm min-w-0">
-          <a href="{{ url_for('manage_organization') }}" class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary transition-colors min-w-0">
-            <span class="w-4 h-4 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm flex items-center justify-center shrink-0" aria-hidden="true">O</span>
-            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">{{ active_org_name or detail.report.tenant_id or 'Organization' }}</span>
-          </a>
-          <span class="text-light-outline dark:text-dark-outline font-body text-body-sm" aria-hidden="true">/</span>
-          <div class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shrink-0">
-            <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">folder</span>
-            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">{{ detail.report.project_id or 'Default Project' }}</span>
-          </div>
-        </nav>
-      </div>
-
-      <!-- Right: Navigation, User Identity, Theme Toggle, Sign Out -->
-      <div class="flex items-center gap-gutter-sm shrink-0">
-        {% include "components/manage_nav_actions.html" %}
-      </div>
-    </div>
-  </header>
+  {% set crumbs = [(report_org_name or 'Unassigned reports', url_for('manage_reports'), 'corporate_fare'), (report_project_name or 'Report queue', url_for('manage_reports'), 'folder'), (detail.report.reference, none, 'description')] %}
+  {% include "components/manage_header.html" %}
 {% endblock %}
 
 {% block content %}
@@ -54,7 +25,7 @@
           </div>
 
           <!-- Report Type Badge -->
-          <span class="inline-flex items-center gap-1.5 px-gutter-sm py-gutter-xs rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container">
+          <span class="inline-flex items-center gap-1.5 px-gutter-sm py-gutter-xs rounded-full {% if detail.report.report_type.value == 'bug' %}bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container{% else %}bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant{% endif %}">
             <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
               {% if detail.report.report_type.value == 'bug' %}bug_report
               {% elif detail.report.report_type.value == 'suggestion' %}lightbulb
@@ -67,10 +38,7 @@
 
           <!-- Current Lifecycle Status Badge -->
           {% set status_val = detail.report.status.value %}
-          <span class="inline-flex items-center gap-1.5 px-gutter-sm py-gutter-xs rounded-full {% if status_val in ['resolved', 'closed'] %}bg-success-container text-on-success-container{% elif status_val in ['new', 'in_progress', 'reviewing'] %}bg-info-container text-on-info-container{% else %}bg-warning-container text-on-warning-container{% endif %}">
-            <span class="w-1.5 h-1.5 rounded-full {% if status_val in ['resolved', 'closed'] %}bg-success{% elif status_val in ['new', 'in_progress', 'reviewing'] %}bg-info{% else %}bg-warning{% endif %}" aria-hidden="true"></span>
-            <span class="font-label text-label-sm">{{ detail.report.status|humanize }}</span>
-          </span>
+          {{ status_pill(status_val, detail.report.status|humanize) }}
         </div>
 
         <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">

@@ -52,11 +52,10 @@ def create_app(
         redoc_url=None,
     )
     app.state.settings = app_settings
-    if app_settings.app_environment == "production":
-        app.add_middleware(
-            TrustedHostMiddleware,
-            allowed_hosts=list(app_settings.app_allowed_hosts),
-        )
+    # Starlette runs the most recently added middleware first, so these are
+    # registered innermost → outermost: the tenant context needs the session,
+    # and the host check should reject requests before anything else runs.
+    app.add_middleware(TenantContextMiddleware)
     session_secret = (
         app_settings.app_session_secret.get_secret_value()
         if app_settings.app_session_secret is not None
@@ -71,7 +70,11 @@ def create_app(
         https_only=app_settings.app_environment == "production",
     )
     app.add_middleware(SecurityHeadersMiddleware)
-    app.add_middleware(TenantContextMiddleware)
+    if app_settings.app_environment == "production":
+        app.add_middleware(
+            TrustedHostMiddleware,
+            allowed_hosts=list(app_settings.app_allowed_hosts),
+        )
     _configure_public_submission_services(
         app,
         report_service=report_service,

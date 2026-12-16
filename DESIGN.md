@@ -17,47 +17,37 @@
 
 ## 2. Color System & Semantic Tokens
 
-Both Light and Dark modes are designed as first-class citizens with high contrast (WCAG AAA compliant for text, AA for UI components).
+The source of truth is `tailwind.config.js` (compiled into `app/static/app.css`; see the README). Tokens follow a Material-style naming scheme with separate `light-*` and `dark-*` families. Dark mode is class-based (`.dark` on `<html>`), defaults to the device preference, and can be switched with the theme toggle.
 
-### Dark Palette (Default for Engineering Workspace):
-- **Canvas / Background**: `#090d16` (Deep slate navy)
-- **Subtle Surface**: `#0f172a`
-- **Card / Elevated Surface**: `#131d31`
-- **Border**: `rgba(255, 255, 255, 0.08)`
-- **Border Strong / Interactive**: `rgba(255, 255, 255, 0.16)`
-- **Primary Ink / Heading**: `#f8fafc`
-- **Body Text**: `#cbd5e1`
-- **Muted / Metadata Text**: `#64748b`
+### Light palette (key tokens)
+- **Primary / action**: `light-primary` `#1F108E` (deep indigo), on-primary `#FFFFFF`
+- **Canvas**: `light-surface` `#FCF8FF`; cards `light-surface-container-lowest` `#FFFFFF`; subtle fills `light-surface-container-low` `#F6F2FC`
+- **Ink**: `light-on-surface` `#1B1B22`; secondary text `light-on-surface-variant` `#464553`
+- **Borders**: `light-outline-variant` `#C8C4D5`
 
-### Light Palette (Clean Editorial / Enterprise):
-- **Canvas / Background**: `#f8fafc`
-- **Surface**: `#ffffff`
-- **Surface Subtle**: `#f1f5f9`
-- **Border**: `#e2e8f0`
-- **Primary Ink**: `#0f172a`
-- **Body Text**: `#334155`
-- **Muted Text**: `#64748b`
+### Dark palette (key tokens)
+- **Primary / action**: `dark-primary` `#C3C0FF`, on-primary `#231691`
+- **Canvas**: `dark-surface` `#13131A`; cards `dark-surface-container-low` `#1B1B22`
+- **Ink**: `dark-on-surface` `#E4E1EB`; secondary text `dark-on-surface-variant` `#C8C4D5`
+- **Borders**: `dark-outline-variant` `#464553`
 
-### Semantic Status Indicators:
-- **New / Inbox**: Blue (`#3b82f6` bg: `rgba(59, 130, 246, 0.12)`)
-- **In Triage / Investigating**: Amber (`#f59e0b` bg: `rgba(245, 158, 11, 0.12)`)
-- **In Progress**: Violet (`#8b5cf6` bg: `rgba(139, 92, 246, 0.12)`)
-- **Resolved**: Emerald (`#10b981` bg: `rgba(16, 185, 129, 0.12)`)
-- **Closed / Won't Fix**: Slate (`#64748b` bg: `rgba(100, 116, 139, 0.12)`)
-- **Duplicate**: Zinc (`#71717a` bg: `rgba(113, 113, 122, 0.12)`)
+### Semantic status colours
+Defined once in `app/templates/components/status.html` (`status_pill`, `status_dot_class`) and used by the landing page, queue, and detail views. Status text is always visible; colour is never the only signal.
+- **Active work** (New, Reviewing, In Progress): `info` blue
+- **Resolved**: `success` green
+- **Needs a decision** (Cannot Reproduce, Deferred): `warning` amber
+- **Closed without change** (Closed, Duplicate, Won't Fix): neutral slate
 
 ---
 
 ## 3. Typography Hierarchy
 
-- **UI Sans Font**: Locally served Inter Variable (`font-sans`), falling back to system-ui.
-- **Monospace Font**: JetBrains Mono / SFMono / Consolas (`font-mono`) for Report References (`RPT-20261115-A8F2K9`), API Keys, and technical diagnostics.
-- **Scale**:
-  - `Display / Page Hero`: 24px–28px, Bold (700), tight letter-spacing (-0.025em).
-  - `Section Title`: 16px–18px, Semibold (600), tracking -0.015em.
-  - `Card Header / Field Label`: 13px, Medium (500) or Semibold (600).
-  - `Body Text`: 14px, Regular (400), line-height 1.5.
-  - `Metadata / Badges / Captions`: 11px–12px, Medium (500), tabular numerals.
+Fonts are loaded from Google Fonts; icons use Material Symbols Outlined.
+
+- **Display / headlines**: Alatsi (`font-display`, `font-headline`)
+- **UI and body**: Instrument Sans (`font-title`, `font-body`, `font-label`)
+- **Monospace**: Red Hat Mono (`font-mono`) for report references (`RPT-20261115-A8F2K9K1`), slugs, and technical diagnostics
+- **Scale** (`fontSize` tokens): `display-lg` 36/44, `headline-lg` 24/32, `headline-md` 18/24, `title-lg` 16/22, `body-lg` 15/24, `body-md` 14/20, `body-sm` 13/18, `label-*` 11–13, `mono-*` 12–13. The marketing landing page uses larger one-off hero sizes.
 
 ---
 

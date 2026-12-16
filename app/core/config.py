@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     )
     app_public_url: AnyHttpUrl = "http://127.0.0.1:8000"
     app_administrator_email: str | None = None
+    app_source_url: AnyHttpUrl = "https://github.com/haneefojay/Report-Log-app"
 
     supabase_url: AnyHttpUrl | None = None
     supabase_service_role_key: SecretStr | None = None
