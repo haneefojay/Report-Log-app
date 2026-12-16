@@ -35,3 +35,25 @@ def test_csp_allows_only_the_configured_storage_origin_for_previews() -> None:
     assert "media-src 'self' https://project.supabase.co" in csp
     assert "frame-src 'self' https://project.supabase.co" in csp
     assert "https://untrusted.example" not in csp
+
+
+def test_csp_does_not_allow_eval_or_remote_script_hosts() -> None:
+    csp = _content_security_policy("test-nonce", None)
+
+    assert "script-src 'self' 'nonce-test-nonce';" in csp
+    assert "unsafe-eval" not in csp
+    assert "cdn.tailwindcss.com" not in csp
+
+
+def test_pages_use_the_precompiled_stylesheet(client) -> None:
+    page = client.get("/report")
+
+    assert page.status_code == 200
+    assert "cdn.tailwindcss.com" not in page.text
+    assert "/static/app.css" in page.text
+    assert "unsafe-eval" not in page.headers["content-security-policy"]
+
+    stylesheet = client.get("/static/app.css")
+    assert stylesheet.status_code == 200
+    assert stylesheet.headers["content-type"].startswith("text/css")
+    assert ".dark\\:bg-dark-surface" in stylesheet.text
