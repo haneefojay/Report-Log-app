@@ -1,7 +1,9 @@
 [project]
 name = "report-log-app"
 version = "0.1.0"
-description = "A lightweight feedback and issue tracker for closed testing."
+description = "Open-source, multi-tenant bug reporting and tester feedback: collect, organise, track, resolve."
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.15"
 dependencies = [
     "fastapi[standard]>=0.141.1",

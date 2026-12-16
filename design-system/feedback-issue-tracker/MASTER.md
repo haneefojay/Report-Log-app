@@ -2,21 +2,21 @@
 
 **Direction:** Precision workspace
 
-The product should feel like a credible internal operations tool: composed, legible, and calm. It is not a marketing page and must not use decorative gradients, glass effects, oversized rounded controls, or playful colour treatments.
+The product should feel like a credible internal operations tool: composed, legible, and calm. Workspace screens must not use decorative gradients, glass effects, oversized rounded controls, or playful colour treatments. The public landing page (`/`) may use larger type and a quiet dotted texture, but keeps the same tokens and components.
 
 ## Visual language
 
 - Style: restrained Swiss-inspired SaaS interface.
-- Light canvas: `#F8FAFC`; primary ink: `#0F172A`; action blue: `#0369A1`.
-- Use blue only for clear primary actions, links, focus, and selected/interactive states.
+- Light canvas: `#FCF8FF`; primary ink: `#1B1B22`; action indigo: `#1F108E` (dark mode: `#C3C0FF`). Full tokens live in `tailwind.config.js`.
+- Use the primary colour only for clear primary actions, links, focus, and selected/interactive states.
 - Use semantic status colours only with visible status text.
 - Surfaces are white with fine slate borders. Shadows are subtle and reserved for elevation or focus.
 - Corners: 8px controls, 12px panels, 16px major surfaces.
 
 ## Typography
 
-- Interface stack: locally served Inter Variable, then `Aptos, "Segoe UI Variable", "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif`.
-- Report references: `"SFMono-Regular", Consolas, "Liberation Mono", monospace`.
+- Headlines: Alatsi. Interface and body: Instrument Sans. Report references and slugs: Red Hat Mono.
+- Styles are precompiled with Tailwind (`npm run build:css`); never load Tailwind from a CDN.
 - Body copy is 16px minimum. Use compact 12–14px metadata only when secondary.
 - Use strong weight and spacing for hierarchy instead of oversized type or colour decoration.
 
