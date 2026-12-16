@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -15,6 +16,12 @@ from app.domain.tenants import TenantContext, TenantRole
 if TYPE_CHECKING:
     from app.services.tenant_service import TenantService
 
+logger = logging.getLogger(__name__)
+
+# Requests that never need an organization context (and should never wait on,
+# or fail because of, a tenant lookup).
+_SKIPPED_PATH_PREFIXES = ("/static/", "/health")
+
 
 class TenantContextMiddleware:
     """ASGI middleware managing request-scoped tenant ContextVar."""
@@ -28,7 +35,13 @@ class TenantContextMiddleware:
             return
 
         request = Request(scope)
-        context = resolve_request_tenant(request)
+        context = None
+        if not request.url.path.startswith(_SKIPPED_PATH_PREFIXES):
+            try:
+                context = resolve_request_tenant(request)
+            except Exception:
+                logger.warning("Unable to resolve the tenant context for a request.")
+                context = None
         token = set_current_tenant_context(context)
         try:
             await self.app(scope, receive, send)

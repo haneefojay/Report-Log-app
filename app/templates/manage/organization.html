@@ -3,34 +3,8 @@
 {% block title %}Organization Settings{% endblock %}
 
 {% block header %}
-  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
-    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
-      <div class="flex items-center gap-gutter-md min-w-0">
-        <a href="{{ url_for('manage_reports') }}" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors shrink-0">
-          <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">arrow_back</span>
-          <span class="font-label text-label-lg">Report Queue</span>
-        </a>
-
-        <span class="hidden sm:inline-block h-4 w-px bg-light-outline-variant dark:bg-dark-outline-variant" aria-hidden="true"></span>
-
-        <nav aria-label="Workspace context" class="hidden sm:flex items-center gap-gutter-sm min-w-0">
-          <div class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
-            <span class="w-4 h-4 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm flex items-center justify-center" aria-hidden="true">O</span>
-            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">{{ active_org.name if active_org else 'Organization' }}</span>
-          </div>
-          <span class="text-light-outline dark:text-dark-outline font-body text-body-sm" aria-hidden="true">/</span>
-          <div class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
-            <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">tune</span>
-            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Settings</span>
-          </div>
-        </nav>
-      </div>
-
-      <div class="flex items-center gap-gutter-sm shrink-0">
-        {% include "components/manage_nav_actions.html" %}
-      </div>
-    </div>
-  </header>
+  {% set crumbs = [(active_org.name if active_org else 'Organization', url_for('manage_reports'), 'corporate_fare'), ('Settings', none, 'tune')] %}
+  {% include "components/manage_header.html" %}
 {% endblock %}
 
 {% block content %}
@@ -135,6 +109,7 @@
 
           <form class="flex flex-col gap-gutter-md" method="post" action="{{ url_for('update_organization_settings') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="tenant_id" value="{{ active_org.id }}">
 
             <div class="flex flex-col gap-1">
               <label for="edit-org-name" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Organization name <span class="text-light-error dark:text-dark-error">*</span></label>
@@ -195,6 +170,7 @@
                 </summary>
                 <form class="mt-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-2 gap-gutter-md" method="post" action="{{ url_for('create_organization_project') }}">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="tenant_id" value="{{ active_org.id }}">
                   <div class="flex flex-col gap-1">
                     <label for="new-project-name" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Project name <span class="text-light-error dark:text-dark-error">*</span></label>
                     <input id="new-project-name" name="name" type="text" required maxlength="160" placeholder="iOS Mobile App" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
@@ -255,6 +231,7 @@
                       <div class="px-gutter-lg pb-gutter-lg pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container/50">
                         <form class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md" method="post" action="{{ url_for('update_organization_project', project_id=project.id) }}">
                           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                          <input type="hidden" name="tenant_id" value="{{ active_org.id }}">
                           <div class="flex flex-col gap-1">
                             <label class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Name</label>
                             <input name="name" type="text" required maxlength="160" value="{{ project.name }}" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
@@ -303,6 +280,7 @@
                 </summary>
                 <form class="mt-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-3 gap-gutter-md items-end" method="post" action="{{ url_for('invite_organization_member') }}">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="tenant_id" value="{{ active_org.id }}">
                   <div class="flex flex-col gap-1">
                     <label for="member-email" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Email <span class="text-light-error dark:text-dark-error">*</span></label>
                     <input id="member-email" name="email" type="email" required maxlength="254" placeholder="member@company.com" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
@@ -338,6 +316,7 @@
                       {% if can_edit_org %}
                         <form method="post" action="{{ url_for('update_organization_member_role', membership_id=member.id) }}" class="flex items-center gap-1.5">
                           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                          <input type="hidden" name="tenant_id" value="{{ active_org.id }}">
                           <select name="role" aria-label="Role for {{ member.email }}" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2 py-1 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
                             {% for role in tenant_roles %}
                               <option value="{{ role.value }}" {% if member.role == role %}selected{% endif %}>{{ role|humanize }}</option>
@@ -348,6 +327,7 @@
 
                         <form method="post" action="{{ url_for('remove_organization_member', membership_id=member.id) }}">
                           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                          <input type="hidden" name="tenant_id" value="{{ active_org.id }}">
                           <button type="submit" class="px-2.5 py-1 rounded border border-light-error/50 text-light-error dark:text-dark-error hover:bg-light-error-container/40 font-label text-label-sm">Remove</button>
                         </form>
                       {% else %}

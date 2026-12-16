@@ -1,0 +1,43 @@
+{#- Shared workspace header.
+    Set `crumbs` before including: a list of (label, href or none, icon) tuples.
+    The last crumb is the current page. Requires the context used by
+    manage_nav_actions.html (current_user, is_administrator, csrf_token). -#}
+<header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+  <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
+    <div class="flex items-center gap-gutter-md min-w-0">
+      <a class="inline-flex items-center gap-2 shrink-0 whitespace-nowrap font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface" href="{{ url_for('manage_reports') }}" aria-label="Report Log — report queue">
+        <span class="w-6 h-6 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[13px] font-bold" aria-hidden="true">R</span>
+        <span class="hidden md:inline">Report Log</span>
+      </a>
+
+      {% if crumbs %}
+        <span class="hidden sm:inline-block h-4 w-px bg-light-outline-variant dark:bg-dark-outline-variant" aria-hidden="true"></span>
+        <nav aria-label="Breadcrumb" class="min-w-0">
+          <ol class="flex items-center gap-1.5 min-w-0">
+            {% for label, href, icon in crumbs %}
+              {% set chip = "inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container min-w-0" %}
+              <li class="{{ 'flex' if loop.last else 'hidden sm:flex' }} items-center gap-1.5 min-w-0">
+                {% if not loop.first %}<span class="text-light-outline dark:text-dark-outline font-body text-body-sm" aria-hidden="true">/</span>{% endif %}
+                {% if href and not loop.last %}
+                  <a href="{{ href }}" class="{{ chip }} hover:border-light-primary dark:hover:border-dark-primary transition-colors">
+                    <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true">{{ icon }}</span>
+                    <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate max-w-[14rem]">{{ label }}</span>
+                  </a>
+                {% else %}
+                  <span class="{{ chip }}" {% if loop.last %}aria-current="page"{% endif %}>
+                    <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true">{{ icon }}</span>
+                    <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate max-w-[14rem]">{{ label }}</span>
+                  </span>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ol>
+        </nav>
+      {% endif %}
+    </div>
+
+    <div class="flex items-center gap-gutter-sm shrink-0">
+      {% include "components/manage_nav_actions.html" %}
+    </div>
+  </div>
+</header>

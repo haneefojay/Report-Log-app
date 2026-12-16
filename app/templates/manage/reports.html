@@ -1,38 +1,11 @@
 {% extends "base.html" %}
+{% from "components/status.html" import status_pill, status_dot_class %}
 
 {% block title %}Report Queue — Internal Workspace{% endblock %}
 
 {% block header %}
-  <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
-    <div class="max-w-[1440px] mx-auto px-gutter-lg md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
-      <!-- Left: Workspace Context -->
-      <div class="flex items-center gap-gutter-md min-w-0">
-        <a class="inline-flex items-center gap-2 font-display text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface shrink-0" href="{{ url_for('manage_reports') }}">
-          <span class="w-6 h-6 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-display text-[13px] font-bold">R</span>
-          <span class="hidden sm:inline">Report Log</span>
-        </a>
-
-        <span class="hidden sm:inline-block h-4 w-px bg-light-outline-variant dark:bg-dark-outline-variant" aria-hidden="true"></span>
-
-        <nav aria-label="Workspace context" class="flex items-center gap-gutter-sm min-w-0">
-          <a href="{{ url_for('manage_organization') }}" class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary transition-colors min-w-0">
-            <span class="w-4 h-4 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm flex items-center justify-center shrink-0" aria-hidden="true">O</span>
-            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">{{ active_org_name or 'Organization' }}</span>
-          </a>
-          <span class="text-light-outline dark:text-dark-outline font-body text-body-sm" aria-hidden="true">/</span>
-          <div class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shrink-0">
-            <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">inbox</span>
-            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Report Queue</span>
-          </div>
-        </nav>
-      </div>
-
-      <!-- Right: Navigation, User Identity, Theme Toggle, Sign Out -->
-      <div class="flex items-center gap-gutter-sm shrink-0">
-        {% include "components/manage_nav_actions.html" %}
-      </div>
-    </div>
-  </header>
+  {% set crumbs = [(active_org_name or 'Organization', url_for('manage_organization') if not viewing_unassigned else none, 'corporate_fare'), ('Report queue', none, 'inbox')] %}
+  {% include "components/manage_header.html" %}
 {% endblock %}
 
 {% block content %}
@@ -46,24 +19,27 @@
           Internal Workspace
         </div>
         <h1 id="queue-title" class="font-headline text-display-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-          Report Queue
+          {{ 'Unassigned reports' if viewing_unassigned else 'Report Queue' }}
         </h1>
         <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 max-w-2xl">
           <strong class="text-light-on-surface dark:text-dark-on-surface">{{ unresolved_count }}</strong> unresolved {{ 'report' if unresolved_count == 1 else 'reports' }} needing review. Unresolved includes New, Reviewing, In Progress, Cannot Reproduce, and Deferred.
+          {% if viewing_unassigned %}These reports came through the shared form at /report and belong to no organization.{% endif %}
         </p>
       </div>
 
       <div class="flex items-center gap-gutter-sm shrink-0">
-        {% if available_orgs|length > 1 %}
-          <form method="post" action="{{ url_for('switch_organization') }}" class="flex items-center gap-1.5">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <input type="hidden" name="next_path" value="/manage/reports">
-            <select name="org_slug" aria-label="Switch organization" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-sm py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
-              {% for org in available_orgs %}
-                <option value="{{ org.slug }}" {% if active_org and org.id == active_org.id %}selected{% endif %}>{{ org.name }}</option>
+        {% if available_orgs|length > 1 or (can_view_unassigned and available_orgs) %}
+          <form method="get" action="{{ url_for('manage_reports') }}" class="flex items-center gap-1.5">
+            <label for="scope-org" class="sr-only">Organization</label>
+            <select id="scope-org" name="org" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container pl-gutter-sm pr-8 py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface max-w-[16rem]">
+              {% for item in available_orgs %}
+                <option value="{{ item.slug }}" {% if not viewing_unassigned and active_org and item.id == active_org.id %}selected{% endif %}>{{ item.name }}</option>
               {% endfor %}
+              {% if can_view_unassigned %}
+                <option value="{{ unassigned_scope }}" {% if viewing_unassigned %}selected{% endif %}>Unassigned reports</option>
+              {% endif %}
             </select>
-            <button type="submit" class="px-gutter-sm py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low font-label text-label-sm">Switch</button>
+            <button type="submit" class="px-gutter-sm py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-label-sm">Switch</button>
           </form>
         {% endif %}
         <a href="{{ public_form_path or url_for('show_report_form') }}" target="_blank" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors font-label text-label-md">
@@ -78,9 +54,10 @@
       {% for status in statuses %}
         {% set is_active = (selected_status == status.value) %}
         {% set status_val = status.value %}
-        <a href="{{ url_for('manage_reports') }}?status={{ status.value }}" class="p-gutter-md rounded-md border {% if is_active %}border-light-primary dark:border-dark-primary bg-light-primary-container/10 dark:bg-dark-primary-container/20 ring-1 ring-light-primary dark:ring-dark-primary{% else %}border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container{% endif %} transition-all flex flex-col gap-1">
+        {% set chip_query = {'org': scope_slug, 'project': selected_project, 'search': search, 'report_type': selected_type, 'status': '' if is_active else status.value} %}
+        <a href="{{ url_for('manage_reports') }}?{{ chip_query|dictsort|selectattr(1)|list|urlencode }}" {% if is_active %}aria-current="true"{% endif %} title="{{ 'Clear the status filter' if is_active else 'Show ' ~ (status|humanize) ~ ' reports' }}" class="p-gutter-md rounded-md border {% if is_active %}border-light-primary dark:border-dark-primary bg-light-primary-container/10 dark:bg-dark-primary-container/20 ring-1 ring-light-primary dark:ring-dark-primary{% else %}border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container{% endif %} transition-all flex flex-col gap-1">
           <div class="flex items-center justify-between">
-            <span class="w-2 h-2 rounded-full {% if status_val in ['resolved', 'closed'] %}bg-success{% elif status_val in ['new', 'in_progress', 'reviewing'] %}bg-info{% else %}bg-warning{% endif %}"></span>
+            <span class="w-2 h-2 rounded-full {{ status_dot_class(status_val) }}" aria-hidden="true"></span>
             <strong class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ counts[status] }}</strong>
           </div>
           <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" title="{{ status|humanize }}">{{ status|humanize }}</span>
@@ -91,7 +68,8 @@
     <!-- Filter Card -->
     <section aria-labelledby="filter-heading" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg">
       <form class="filter-form grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-end" method="get" action="{{ url_for('manage_reports') }}">
-        <div class="md:col-span-5 flex flex-col gap-1">
+        <input type="hidden" name="org" value="{{ scope_slug }}">
+        <div class="{{ 'md:col-span-4' if projects else 'md:col-span-5' }} flex flex-col gap-1">
           <label for="search" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Search keywords</label>
           <div class="relative">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -101,7 +79,19 @@
           </div>
         </div>
 
-        <div class="md:col-span-3 flex flex-col gap-1">
+        {% if projects %}
+          <div class="md:col-span-2 flex flex-col gap-1">
+            <label for="project" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Project</label>
+            <select id="project" name="project" class="w-full py-1.5 px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-body text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+              <option value="">All projects</option>
+              {% for item in projects %}
+                <option value="{{ item.slug }}" {% if selected_project == item.slug %}selected{% endif %}>{{ item.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        {% endif %}
+
+        <div class="{{ 'md:col-span-2' if projects else 'md:col-span-3' }} flex flex-col gap-1">
           <label for="status" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Status filter</label>
           <select id="status" name="status" class="w-full py-1.5 px-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-body text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
             <option value="">All statuses</option>
@@ -127,8 +117,8 @@
             <span class="button-label">Apply</span>
             <span class="button-loading hidden">Filtering…</span>
           </button>
-          {% if search or selected_status or selected_type %}
-            <a href="{{ url_for('manage_reports') }}" class="inline-flex items-center justify-center p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface" title="Clear all filters">
+          {% if search or selected_status or selected_type or selected_project %}
+            <a href="{{ url_for('manage_reports') }}?org={{ scope_slug|urlencode }}" class="inline-flex items-center justify-center p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface" title="Clear all filters">
               <span class="material-symbols-outlined text-[16px]">close</span>
             </a>
           {% endif %}
@@ -142,7 +132,7 @@
         <h2 id="report-list-heading" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
           {{ reports|length }} matching {{ 'report' if reports|length == 1 else 'reports' }}
         </h2>
-        {% if search or selected_status or selected_type %}
+        {% if search or selected_status or selected_type or selected_project %}
           <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Filters active</span>
         {% endif %}
       </header>
@@ -185,12 +175,9 @@
                     </span>
                   {% endif %}
 
-                  <span class="inline-flex items-center gap-1.5 px-gutter-sm py-0.5 rounded-full {% if status_val in ['resolved', 'closed'] %}bg-success-container text-on-success-container{% elif status_val in ['new', 'in_progress', 'reviewing'] %}bg-info-container text-on-info-container{% else %}bg-warning-container text-on-warning-container{% endif %}">
-                    <span class="w-1.5 h-1.5 rounded-full {% if status_val in ['resolved', 'closed'] %}bg-success{% elif status_val in ['new', 'in_progress', 'reviewing'] %}bg-info{% else %}bg-warning{% endif %}"></span>
-                    <span class="font-label text-label-sm">{{ report.status|humanize }}</span>
-                  </span>
+                  {{ status_pill(status_val, report.status|humanize) }}
 
-                  <span class="hidden sm:inline-block font-mono text-mono-sm text-light-outline dark:text-dark-outline tabular-nums w-28 text-right">
+                  <span class="hidden sm:inline-block font-mono text-mono-sm text-light-outline dark:text-dark-outline tabular-nums whitespace-nowrap text-right" title="Last updated">
                     {{ report.updated_at|datetime }}
                   </span>
 
@@ -211,7 +198,7 @@
           <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-sm">
             Try adjusting your search query, or clear your status and type filters to see all reports.
           </p>
-          <a href="{{ url_for('manage_reports') }}" class="mt-2 inline-flex items-center gap-1 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors">
+          <a href="{{ url_for('manage_reports') }}?org={{ scope_slug|urlencode }}" class="mt-2 inline-flex items-center gap-1 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors">
             Clear filters
           </a>
         </div>

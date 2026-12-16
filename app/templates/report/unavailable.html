@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Project intake unavailable{% endblock %}
+{% block title %}{% if temporarily_unavailable %}Feedback form temporarily unavailable{% else %}Project intake unavailable{% endif %}{% endblock %}
 
 {% block content %}
   <div class="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-gutter-lg py-section">
     <section aria-labelledby="unavailable-title" class="w-full max-w-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-lg">
       <div class="w-14 h-14 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-center" aria-hidden="true">
-        <span class="material-symbols-outlined text-[28px]">link_off</span>
+        <span class="material-symbols-outlined text-[28px]">{{ 'cloud_off' if temporarily_unavailable else 'link_off' }}</span>
       </div>
 
       <div>
@@ -14,11 +14,16 @@
           Feedback Intake
         </div>
         <h1 id="unavailable-title" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-          Project form not found
+          {% if temporarily_unavailable %}Feedback form temporarily unavailable{% else %}Project form not found{% endif %}
         </h1>
         <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2">
-          No public feedback form was found for
-          <span class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">{{ org_slug }}/{{ project_slug }}</span>.
+          {% if temporarily_unavailable %}
+            We could not load this form just now. Please try again in a few minutes.
+          {% else %}
+            No public feedback form was found for
+            <span class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant break-all">{{ org_slug }}/{{ project_slug }}</span>.
+            Check the link you were given, or ask the team that shared it.
+          {% endif %}
         </p>
       </div>
 
